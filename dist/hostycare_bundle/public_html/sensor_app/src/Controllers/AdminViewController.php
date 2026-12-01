@@ -88,13 +88,17 @@ class AdminViewController
         $admin = self::requireAuth();
         $configs = ConfigService::listConfigs();
         $activeConfig = ConfigService::getActiveConfig();
+        $activeStable = ConfigService::getActiveStableConfig();
+        $activeBeta = ConfigService::getActiveBetaConfig();
 
         View::render('admin.configs', [
             'title' => 'Configuration Settings',
             'admin' => $admin,
             'activeNav' => 'configs',
             'configs' => $configs,
-            'activeConfig' => $activeConfig
+            'activeConfig' => $activeConfig,
+            'activeStableConfig' => $activeStable,
+            'activeBetaConfig' => $activeBeta
         ]);
     }
 
@@ -117,16 +121,18 @@ class AdminViewController
     {
         $admin = self::requireAuth();
         $status = $_GET['status'] ?? null;
+        $search = $_GET['search'] ?? null;
         $page = max(1, (int)($_GET['page'] ?? 1));
 
-        $data = DeviceService::listRequests($status, $page, 20);
+        $data = DeviceService::listGroupedRequests($search, $status, $page, 20);
 
         View::render('admin.history', [
             'title' => 'Registration History',
             'admin' => $admin,
             'activeNav' => 'history',
             'data' => $data,
-            'status' => $status
+            'status' => $status,
+            'search' => $search
         ]);
     }
 
@@ -163,14 +169,16 @@ class AdminViewController
     public static function audit(): void
     {
         $admin = self::requireAuth();
+        $search = $_GET['search'] ?? null;
         $page = max(1, (int)($_GET['page'] ?? 1));
-        $data = AuditService::listAuditLogs($page, 25);
+        $data = AuditService::listGroupedAuditLogs($search, $page, 25);
 
         View::render('admin.audit', [
             'title' => 'Audit Logs',
             'admin' => $admin,
             'activeNav' => 'audit',
-            'data' => $data
+            'data' => $data,
+            'search' => $search
         ]);
     }
 

@@ -168,7 +168,18 @@ class AdminApiController
         $admin = self::requireAdmin();
         try {
             $config = ConfigService::activateConfig($id, $admin['id']);
-            Response::success(['config' => $config], "Configuration {$config['config_version']} activated successfully");
+            Response::success(['config' => $config], "Configuration {$config['config_version']} activated as Beta successfully");
+        } catch (Exception $e) {
+            Response::error($e->getMessage(), 400);
+        }
+    }
+
+    public static function promoteConfigurationStable(string $id): void
+    {
+        $admin = self::requireAdmin();
+        try {
+            $config = ConfigService::promoteToStable($id, $admin['id']);
+            Response::success(['config' => $config], "Configuration {$config['config_version']} promoted to Stable successfully");
         } catch (Exception $e) {
             Response::error($e->getMessage(), 400);
         }

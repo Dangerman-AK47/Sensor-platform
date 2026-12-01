@@ -346,6 +346,16 @@ function formatDate(isoStr) {
     }
 }
 
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function readBody(req) {
     return new Promise((resolve, reject) => {
         let chunks = [];
@@ -849,7 +859,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, { success: true, config: newCfg }, 201);
     }
 
-    // Activate config
+    // Activate config as Beta (any version allowed)
     if (pathname.startsWith('/api/admin/configuration/') && pathname.endsWith('/activate') && method === 'POST') {
         const admin = getAuthenticatedAdmin(req);
         if (!admin) return sendError(res, 'Unauthorized', 401);
@@ -859,13 +869,33 @@ const server = http.createServer(async (req, res) => {
         if (!target) return sendError(res, 'Config not found', 404);
 
         db.global_sensor_configurations.forEach(c => {
-            if (c.status === 'ACTIVE') c.status = 'ARCHIVED';
+            if (c.status === 'ACTIVE') c.status = 'INACTIVE';
         });
 
         target.status = 'ACTIVE';
         target.activated_at = new Date().toISOString();
         target.activated_by_admin_id = admin.id;
-        logAudit(admin.id, admin.username, 'ACTIVATE_CONFIG', 'GLOBAL_CONFIG', target.id, { version: target.config_version }, req.socket.remoteAddress);
+        logAudit(admin.id, admin.username, 'ACTIVATE_BETA_CONFIG', 'GLOBAL_CONFIG', target.id, { version: target.config_version }, req.socket.remoteAddress);
+        saveDb();
+
+        return sendJson(res, { success: true, config: target });
+    }
+
+    // Promote config to Stable (promoted from Beta pool)
+    if (pathname.startsWith('/api/admin/configuration/') && pathname.endsWith('/promote-stable') && method === 'POST') {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+
+        const cfgId = pathname.split('/')[4];
+        const target = db.global_sensor_configurations.find(c => c.id === cfgId);
+        if (!target) return sendError(res, 'Config not found', 404);
+
+        db.global_sensor_configurations.forEach(c => {
+            c.is_stable = false;
+        });
+
+        target.is_stable = true;
+        logAudit(admin.id, admin.username, 'PROMOTE_STABLE_CONFIG', 'GLOBAL_CONFIG', target.id, { version: target.config_version }, req.socket.remoteAddress);
         saveDb();
 
         return sendJson(res, { success: true, config: target });
@@ -1196,8 +1226,9 @@ const server = http.createServer(async (req, res) => {
         // 5. Registration History
         if (pathname === '/admin/history') {
             const status = parsedUrl.searchParams.get('status') || '';
+            const search = parsedUrl.searchParams.get('search') || '';
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(renderFullHistory(admin, status));
+            res.end(renderFullHistory(admin, status, search));
             return;
         }
 
@@ -1218,8 +1249,9 @@ const server = http.createServer(async (req, res) => {
 
         // 8. Audit Logs
         if (pathname === '/admin/audit') {
+            const search = parsedUrl.searchParams.get('search') || '';
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(renderFullAudit(admin));
+            res.end(renderFullAudit(admin, search));
             return;
         }
 
@@ -1276,7 +1308,7 @@ function renderFullDashboard(admin) {
     } else {
         recentUploads.forEach(u => {
             uploadsHtml += `
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--slate-100);">
+            <div class="hover-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--slate-100);">
                 <div>
                     <div style="font-weight: 500; color: var(--slate-800); font-size: 13.5px;">${u.original_file_name}</div>
                     <div style="font-size: 11.5px; color: var(--slate-500); display: flex; gap: 8px; margin-top: 2px;">
@@ -1301,7 +1333,7 @@ function renderFullDashboard(admin) {
         recentReqs.forEach(r => {
             const badgeClass = r.status === 'APPROVED' ? 'badge-success' : r.status === 'PENDING' ? 'badge-warning' : 'badge-danger';
             requestsHtml += `
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--slate-100);">
+            <div class="hover-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--slate-100);">
                 <div>
                     <div class="font-mono" style="font-weight: 600; color: var(--slate-800);">${r.device_id}</div>
                     <div style="font-size: 11.5px; color: var(--slate-400); margin-top: 2px;">
@@ -1338,10 +1370,6 @@ function renderFullDashboard(admin) {
         <div class="stat-card">
             <div class="stat-icon neutral"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>
             <div class="stat-info"><span class="stat-label">Deactive sensors</span><span id="stat-deactive-sensors" class="stat-value">${deactiveSensors}</span></div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon warning"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
-            <div class="stat-info"><span class="stat-label">Pending requests</span><span id="stat-pending-requests" class="stat-value">${pendingRequests}</span></div>
         </div>
         <div class="stat-card">
             <div class="stat-icon success"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
@@ -1580,53 +1608,79 @@ function renderFullSensorDetail(admin, dev) {
 
 // 4. Configuration Settings
 function renderFullConfigs(admin) {
-    const activeCfg = db.global_sensor_configurations.find(c => c.status === 'ACTIVE');
+    const activeStable = db.global_sensor_configurations.find(c => c.is_stable);
+    const activeBeta = db.global_sensor_configurations.find(c => c.status === 'ACTIVE');
 
     let rows = '';
     db.global_sensor_configurations.forEach(cfg => {
-        const bClass = cfg.status === 'ACTIVE' ? 'badge-success' : cfg.status === 'INACTIVE' ? 'badge-warning' : 'badge-neutral';
-        const actionHtml = cfg.status === 'INACTIVE' 
-            ? `<button onclick="activateConfig('${cfg.id}', '${cfg.config_version}')" class="btn btn-primary btn-sm">Activate</button>`
-            : cfg.status === 'ACTIVE' ? `<span style="font-size: 12px; font-weight: 500; color: var(--success-700);">Active</span>` : `<span style="font-size: 12px; color: var(--slate-400);">Archived</span>`;
+        const isStable = Boolean(cfg.is_stable);
+        const isBeta = (cfg.status === 'ACTIVE');
+
+        let badges = '';
+        if (isStable) badges += '<span class="badge badge-success">Stable</span> ';
+        if (isBeta) badges += '<span class="badge badge-accent">Active Beta</span> ';
+        if (!isStable && !isBeta) badges += '<span class="badge badge-neutral">Candidate</span>';
+
+        const betaBtn = !isBeta ? `<button onclick="activateBeta('${cfg.id}', '${cfg.config_version}')" class="btn btn-secondary btn-sm">Activate Beta</button>` : `<span style="font-size: 11.5px; font-weight: 600; color: var(--accent-700); padding: 4px 6px;">Beta Active</span>`;
+        const stableBtn = !isStable ? `<button onclick="promoteStable('${cfg.id}', '${escapeHtml(cfg.original_file_name)}')" class="btn btn-primary btn-sm" style="background: var(--success-600);">Set as Stable</button>` : `<span style="font-size: 11.5px; font-weight: 600; color: var(--success-700); padding: 4px 6px;">Stable Set</span>`;
 
         rows += `
         <tr>
-            <td><strong class="font-mono" style="font-size: 14px; color: var(--slate-900);">v${cfg.config_version}</strong></td>
-            <td><span class="badge ${bClass}">${cfg.status}</span></td>
+            <td><strong class="font-mono" style="font-size: 14.5px; color: var(--slate-900);">v${cfg.config_version}</strong></td>
+            <td><div style="display: flex; gap: 4px; align-items: center;">${badges}</div></td>
             <td style="font-weight: 500; color: var(--slate-800);">${cfg.original_file_name}</td>
             <td style="font-size: 12px;">${formatBytes(cfg.file_size_bytes)}</td>
             <td class="font-mono" style="font-size: 11px; color: var(--slate-400);">${(cfg.checksum || '').substring(0, 16)}...</td>
             <td style="font-size: 12px; color: var(--slate-500);">${formatDate(cfg.created_at)}</td>
-            <td style="text-align: right;">${actionHtml}</td>
+            <td style="text-align: right; white-space: nowrap;">
+                <div style="display: inline-flex; gap: 6px; align-items: center;">
+                    ${betaBtn}
+                    ${stableBtn}
+                    <a href="/api/v1/sensors/configuration/download?deviceId=ADMIN" class="btn btn-ghost btn-sm">Download</a>
+                </div>
+            </td>
         </tr>`;
     });
 
-    const activeBox = activeCfg ? `
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-            <div><span class="stat-label">Active Semver Version</span><div class="font-mono" style="font-size: 22px; font-weight: 700; color: var(--accent-500); margin-top: 4px;">v${activeCfg.config_version}</div></div>
-            <div><span class="stat-label">Configuration File</span><div style="font-weight: 500; color: var(--slate-900); margin-top: 4px;">${activeCfg.original_file_name} (${formatBytes(activeCfg.file_size_bytes)})</div></div>
-            <div><span class="stat-label">Activated At</span><div style="font-size: 13px; color: var(--slate-700); margin-top: 4px;">${formatDate(activeCfg.activated_at)}</div></div>
-            <div><span class="stat-label">SHA-256 Checksum</span><div class="font-mono" style="font-size: 11.5px; color: var(--slate-500); margin-top: 4px; word-break: break-all;">${activeCfg.checksum || '—'}</div></div>
+    const stableBox = activeStable ? `
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+            <div><span class="stat-label">Release Channel</span><div style="margin-top: 5px;"><span class="badge badge-success" style="font-size: 12px; padding: 4px 10px; font-weight: 600;">Official Stable</span></div></div>
+            <div><span class="stat-label">Configuration File</span><div style="font-weight: 500; color: var(--slate-900); font-size: 13px; margin-top: 4px;">${escapeHtml(activeStable.original_file_name)} (${formatBytes(activeStable.file_size_bytes)})</div></div>
+            <div style="grid-column: 1 / -1;"><span class="stat-label">SHA-256 Checksum</span><div class="font-mono" style="font-size: 11px; color: var(--slate-500); margin-top: 2px; word-break: break-all;">${escapeHtml(activeStable.checksum || '—')}</div></div>
         </div>
-    ` : `<div style="padding: 16px; background-color: var(--warning-50); border: 1px solid var(--warning-500); border-radius: var(--radius-md); color: var(--warning-700); font-size: 13px;">No active configuration deployed. Upload a config below and click Activate.</div>`;
+    ` : `<div style="padding: 12px 14px; background-color: var(--slate-50); border: 1px dashed var(--slate-300); border-radius: var(--radius-md); color: var(--slate-600); font-size: 12.5px;">No configuration currently promoted as Stable. Promote any candidate version from the Beta pool below.</div>`;
+
+    const betaBox = activeBeta ? `
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+            <div><span class="stat-label">Beta Semver Version</span><div class="font-mono" style="font-size: 22px; font-weight: 700; color: var(--accent-500); margin-top: 2px;">v${activeBeta.config_version}</div></div>
+            <div><span class="stat-label">Configuration File</span><div style="font-weight: 500; color: var(--slate-900); font-size: 13px; margin-top: 4px;">${activeBeta.original_file_name} (${formatBytes(activeBeta.file_size_bytes)})</div></div>
+            <div style="grid-column: 1 / -1;"><span class="stat-label">SHA-256 Checksum</span><div class="font-mono" style="font-size: 11px; color: var(--slate-500); margin-top: 2px; word-break: break-all;">${activeBeta.checksum || '—'}</div></div>
+        </div>
+    ` : `<div style="padding: 12px 14px; background-color: var(--slate-50); border: 1px dashed var(--slate-300); border-radius: var(--radius-md); color: var(--slate-600); font-size: 12.5px;">No Beta configuration currently active. Any version in the pool can be activated at any time.</div>`;
 
     const content = `
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <p style="font-size: 13.5px; color: var(--slate-500);">Over-the-air global configuration distribution for ESP32 fleet</p>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+        <p style="font-size: 13.5px; color: var(--slate-500); margin: 0;">Over-the-air global configuration distribution with dual Stable and Beta release channels</p>
         <button onclick="openModal('upload-config-modal')" class="btn btn-primary btn-md">Upload New Configuration</button>
     </div>
 
-    <div class="card" style="margin-bottom: 24px; border-left: 4px solid var(--accent-500);">
-        <div class="card-header"><div><h3 class="card-title">Currently Active Configuration</h3><p class="card-desc">Distributed to sensors on version check requests</p></div><div><span class="badge ${activeCfg ? 'badge-success' : 'badge-warning'}">${activeCfg ? 'Active Deployment' : 'None Active'}</span></div></div>
-        <div class="card-content">${activeBox}</div>
+    <div class="grid-2col" style="margin-bottom: 24px;">
+        <div class="card" style="border-left: 4px solid var(--success-500);">
+            <div class="card-header"><div><h3 class="card-title">Active Stable Version</h3><p class="card-desc">Production release channel (promoted from Beta pool)</p></div><div><span class="badge ${activeStable ? 'badge-success' : 'badge-warning'}">${activeStable ? 'Production Stable' : 'None Set'}</span></div></div>
+            <div class="card-content">${stableBox}</div>
+        </div>
+        <div class="card" style="border-left: 4px solid var(--accent-500);">
+            <div class="card-header"><div><h3 class="card-title">Active Beta Version</h3><p class="card-desc">Candidate testing release (any version can be activated)</p></div><div><span class="badge ${activeBeta ? 'badge-accent' : 'badge-neutral'}">${activeBeta ? 'Active Beta' : 'None Active'}</span></div></div>
+            <div class="card-content">${betaBox}</div>
+        </div>
     </div>
 
     <div class="card">
-        <div class="card-header"><div><h3 class="card-title">Version History & Deployments</h3><p class="card-desc">All uploaded configurations</p></div></div>
+        <div class="card-header"><div><h3 class="card-title">Configuration Versions & Pool Management</h3><p class="card-desc">All candidate configurations. Any version can be activated as Beta, and Stable is promoted directly from this pool.</p></div></div>
         <div class="card-content" style="padding: 0;">
             <div class="table-responsive">
                 <table class="data-table">
-                    <thead><tr><th>Version</th><th>Status</th><th>Filename</th><th>File Size</th><th>SHA-256 Checksum</th><th>Uploaded Date</th><th style="text-align: right;">Action</th></tr></thead>
+                    <thead><tr><th>Beta Version</th><th>Release Status</th><th>Filename</th><th>File Size</th><th>SHA-256 Checksum</th><th>Uploaded Date</th><th style="text-align: right; padding-right: 20px;">Actions</th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>
@@ -1644,7 +1698,7 @@ function renderFullConfigs(admin) {
                 <div class="card-content">
                     <div class="form-group">
                         <label class="form-label">Version String (Semver):</label>
-                        <input type="text" name="version" required placeholder="1.2.0" value="1.2.0" class="input font-mono">
+                        <input type="text" name="version" required placeholder="1.2.0" class="input font-mono">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Config File (.json):</label>
@@ -1664,70 +1718,246 @@ function renderFullConfigs(admin) {
         const res = await fetch('/api/admin/configuration', { method: 'POST' });
         const json = await res.json();
         if (json.success) {
-            window.showToast('Configuration uploaded successfully!', 'success');
-            setTimeout(() => window.location.reload(), 800);
-        } else {
-            window.showToast(json.error || 'Upload failed', 'error');
+            window.location.reload();
         }
+    }
+    async function activateBeta(id, version) {
+        if (!confirm('Activate v' + version + ' as active Beta configuration?')) return;
+        const res = await fetch('/api/admin/configuration/' + encodeURIComponent(id) + '/activate', { method: 'POST' });
+        const json = await res.json();
+        if (json.success) window.location.reload();
+    }
+    async function promoteStable(id, filename) {
+        if (!confirm('Promote \"' + filename + '\" to official ACTIVE STABLE configuration? Production sensors will receive this release.')) return;
+        const res = await fetch('/api/admin/configuration/' + encodeURIComponent(id) + '/promote-stable', { method: 'POST' });
+        const json = await res.json();
+        if (json.success) window.location.reload();
     }
     </script>`;
 
     return wrapInAdminLayout('Configuration Settings', 'configs', admin, content);
 }
 
-// 5. Registration History
-function renderFullHistory(admin, statusFilter) {
-    let list = db.device_registration_requests;
-    if (statusFilter) {
-        list = list.filter(r => r.status === statusFilter);
-    }
+// 5. Registration History (Grouped by Unique Sensor)
+function renderFullHistory(admin, statusFilter, searchFilter) {
+    const rawList = db.device_registration_requests || [];
+    const grouped = new Map();
+
+    // Group all requests by device_id
+    rawList.forEach(r => {
+        if (!grouped.has(r.device_id)) {
+            grouped.set(r.device_id, []);
+        }
+        grouped.get(r.device_id).push(r);
+    });
+
+    // Prepare unique sensors list
+    let sensors = [];
+    grouped.forEach((attempts, deviceId) => {
+        // Sort attempts newest first
+        attempts.sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at));
+        const latest = attempts[0];
+
+        // Apply filters
+        if (statusFilter && latest.status !== statusFilter && !attempts.some(a => a.status === statusFilter)) {
+            return;
+        }
+        if (searchFilter && !deviceId.toLowerCase().includes(searchFilter.toLowerCase())) {
+            return;
+        }
+
+        sensors.push({
+            device_id: deviceId,
+            total_attempts: attempts.length,
+            latest_status: latest.status,
+            latest_submitted_at: latest.submitted_at,
+            latest_metadata: latest.requester_metadata || {},
+            latest_reviewed_by: latest.reviewed_by_admin_id ? 'admin' : null,
+            latest_reviewed_at: latest.reviewed_at,
+            attempts: attempts
+        });
+    });
+
+    // Sort unique sensors by latest_submitted_at desc
+    sensors.sort((a, b) => new Date(b.latest_submitted_at) - new Date(a.latest_submitted_at));
+
+    const historyMap = {};
+    sensors.forEach(s => {
+        historyMap[s.device_id] = {
+            device_id: s.device_id,
+            total_attempts: s.total_attempts,
+            latest_status: s.latest_status,
+            latest_submitted_at: s.latest_submitted_at,
+            attempts: s.attempts
+        };
+    });
 
     let rows = '';
-    if (list.length === 0) {
-        rows = `<tr><td colspan="7" style="text-align: center; padding: 32px; color: var(--slate-400);">No registration requests recorded.</td></tr>`;
+    if (sensors.length === 0) {
+        rows = `<tr><td colspan="7" style="text-align: center; padding: 36px; color: var(--slate-400);">${searchFilter ? `No sensors matching "${escapeHtml(searchFilter)}"` : 'No registration requests recorded.'}</td></tr>`;
     } else {
-        list.forEach(r => {
-            const bClass = r.status === 'APPROVED' ? 'badge-success' : r.status === 'PENDING' ? 'badge-warning' : 'badge-danger';
-            const actionHtml = r.status === 'PENDING'
-                ? `<button onclick="approveRegistration('${r.id}')" class="btn btn-primary btn-sm">Approve</button> <button onclick="rejectRegistration('${r.id}')" class="btn btn-ghost btn-sm" style="color: var(--danger-500);">Reject</button>`
-                : `<span style="font-size: 12px; color: var(--slate-400);">Closed</span>`;
-
-            const meta = r.requester_metadata || {};
+        sensors.forEach(s => {
+            const bClass = (s.latest_status === 'APPROVED' || s.latest_status === 'AUTO_APPROVED') ? 'badge-success' : s.latest_status === 'PENDING' ? 'badge-warning' : 'badge-danger';
+            const meta = s.latest_metadata || {};
             const infoStr = `${meta.ip || '127.0.0.1'} | ${meta.hardwareModel || 'ESP32'}`;
+            const reviewStr = s.latest_reviewed_at 
+                ? `admin &bull; ${formatDate(s.latest_reviewed_at)}` 
+                : (s.latest_status === 'PENDING' ? '<span style="color:var(--warning-600); font-weight:500;">Awaiting Review</span>' : '<span style="color:var(--slate-400);">System Auto-Approved</span>');
 
             rows += `
-            <tr>
-                <td><strong class="font-mono" style="font-size: 13.5px; color: var(--slate-900);">${r.device_id}</strong></td>
-                <td><span class="badge ${bClass}">${r.status}</span></td>
-                <td style="font-size: 12px; color: var(--slate-600);">${formatDate(r.submitted_at)}</td>
-                <td style="font-size: 12px; color: var(--slate-500);">${infoStr}</td>
-                <td style="font-size: 12px; color: var(--slate-500);">${r.reviewed_at ? formatDate(r.reviewed_at) : 'Awaiting Review'}</td>
-                <td style="font-size: 12px; color: var(--slate-600); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${r.review_reason || '—'}</td>
-                <td style="text-align: right; white-space: nowrap;">${actionHtml}</td>
+            <tr class="sensor-history-row" data-device-id="${escapeHtml(s.device_id.toLowerCase())}">
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 28px; height: 28px; border-radius: 6px; background: #e0e7ff; display: flex; align-items: center; justify-content: center; color: #4338ca;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 7h.01"/><path d="M17 7h.01"/><path d="M7 17h.01"/><path d="M17 17h.01"/></svg>
+                        </div>
+                        <strong class="font-mono" style="font-size: 13.5px; color: var(--slate-900);">${escapeHtml(s.device_id)}</strong>
+                    </div>
+                </td>
+                <td><span class="badge badge-accent" style="font-weight: 600;">${s.total_attempts} attempt${s.total_attempts > 1 ? 's' : ''}</span></td>
+                <td><span class="badge ${bClass}">${s.latest_status}</span></td>
+                <td style="font-size: 12px; color: var(--slate-600); white-space: nowrap;">${formatDate(s.latest_submitted_at)}</td>
+                <td style="font-size: 12px; color: var(--slate-500);">${escapeHtml(infoStr)}</td>
+                <td style="font-size: 12px; color: var(--slate-500);">${reviewStr}</td>
+                <td style="text-align: right; white-space: nowrap;">
+                    <button onclick="openHistoryDetailsModal('${escapeHtml(s.device_id)}')" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 500;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        View Details
+                    </button>
+                </td>
             </tr>`;
         });
     }
 
     const content = `
     <div class="card">
-        <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
-            <div><h3 class="card-title">Registration Requests History</h3><p class="card-desc">Review device enrollment requests and grant bearer authorization</p></div>
-            <div style="display: flex; gap: 6px; align-items: center;">
-                <a href="/admin/history" class="btn ${!statusFilter ? 'btn-primary' : 'btn-secondary'} btn-sm">All</a>
-                <a href="/admin/history?status=PENDING" class="btn ${statusFilter === 'PENDING' ? 'btn-primary' : 'btn-secondary'} btn-sm">Pending</a>
-                <a href="/admin/history?status=APPROVED" class="btn ${statusFilter === 'APPROVED' ? 'btn-primary' : 'btn-secondary'} btn-sm">Approved</a>
-                <a href="/admin/history?status=REJECTED" class="btn ${statusFilter === 'REJECTED' ? 'btn-primary' : 'btn-secondary'} btn-sm">Rejected</a>
+        <div class="card-header" style="flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;">
+            <div>
+                <h3 class="card-title">Registration Requests History</h3>
+                <p class="card-desc">Unique sensors and enrollment history with full audit detail inspection</p>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <form method="GET" action="/admin/history" style="display: flex; gap: 6px; align-items: center;">
+                    ${statusFilter ? `<input type="hidden" name="status" value="${escapeHtml(statusFilter)}">` : ''}
+                    <div style="position: relative;">
+                        <input 
+                            type="text" 
+                            id="history-search-input"
+                            name="search" 
+                            value="${escapeHtml(searchFilter || '')}" 
+                            placeholder="Search sensor name..." 
+                            class="input"
+                            style="height: 34px; padding-left: 28px; width: 190px; font-size: 13px;"
+                        >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 9px; top: 10px; color: var(--slate-400);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-sm" style="height: 34px;">Search</button>
+                    ${searchFilter ? `<a href="/admin/history${statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : ''}" class="btn btn-ghost btn-sm" style="height: 34px;">Clear</a>` : ''}
+                </form>
+
+                <div style="display: flex; gap: 4px; align-items: center; background: var(--slate-100); padding: 3px; border-radius: var(--radius-md);">
+                    <a href="/admin/history${searchFilter ? `?search=${encodeURIComponent(searchFilter)}` : ''}" class="btn ${!statusFilter ? 'btn-primary' : 'btn-ghost'} btn-sm" style="height: 28px; padding: 0 10px; font-size: 12px;">All</a>
+                    <a href="/admin/history?status=PENDING${searchFilter ? `&search=${encodeURIComponent(searchFilter)}` : ''}" class="btn ${statusFilter === 'PENDING' ? 'btn-primary' : 'btn-ghost'} btn-sm" style="height: 28px; padding: 0 10px; font-size: 12px;">Pending</a>
+                    <a href="/admin/history?status=APPROVED${searchFilter ? `&search=${encodeURIComponent(searchFilter)}` : ''}" class="btn ${statusFilter === 'APPROVED' ? 'btn-primary' : 'btn-ghost'} btn-sm" style="height: 28px; padding: 0 10px; font-size: 12px;">Approved</a>
+                    <a href="/admin/history?status=REJECTED${searchFilter ? `&search=${encodeURIComponent(searchFilter)}` : ''}" class="btn ${statusFilter === 'REJECTED' ? 'btn-primary' : 'btn-ghost'} btn-sm" style="height: 28px; padding: 0 10px; font-size: 12px;">Rejected</a>
+                </div>
             </div>
         </div>
+
         <div class="card-content" style="padding: 0;">
             <div class="table-responsive">
                 <table class="data-table">
-                    <thead><tr><th>Device ID</th><th>Status</th><th>Submitted At</th><th>Requester Info</th><th>Reviewed Date</th><th>Review Reason</th><th style="text-align: right;">Actions</th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th>Sensor Name (Device ID)</th>
+                            <th>Total Registrations</th>
+                            <th>Latest Status</th>
+                            <th>Latest Submission</th>
+                            <th>Requester Info</th>
+                            <th>Last Review</th>
+                            <th style="text-align: right;">Action</th>
+                        </tr>
+                    </thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>
         </div>
-    </div>`;
+    </div>
+
+    <!-- Details Modal -->
+    <div id="history-details-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: #ffffff; border-radius: var(--radius-lg); max-width: 820px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); overflow: hidden;">
+            <div style="padding: 18px 24px; border-bottom: 1px solid var(--slate-100); display: flex; align-items: center; justify-content: space-between; background: var(--slate-50);">
+                <div>
+                    <h3 id="modal-sensor-title" style="margin: 0; font-size: 17px; font-weight: 700; color: var(--slate-900);">Registration History</h3>
+                    <p id="modal-sensor-subtitle" style="margin: 4px 0 0 0; font-size: 12.5px; color: var(--slate-500);">All recorded registration attempts for this device</p>
+                </div>
+                <button onclick="closeHistoryDetailsModal()" class="btn btn-ghost btn-sm" style="font-size: 18px; line-height: 1; padding: 4px 8px; color: var(--slate-400);">&times;</button>
+            </div>
+            <div style="padding: 0; overflow-y: auto; flex: 1;">
+                <table class="data-table" style="margin: 0;">
+                    <thead><tr><th>Attempt #</th><th>Status</th><th>Submitted At</th><th>Requester IP / Model</th><th>Reviewed By</th><th>Reason / Notes</th><th style="text-align: right;">Action</th></tr></thead>
+                    <tbody id="modal-attempts-tbody"></tbody>
+                </table>
+            </div>
+            <div style="padding: 14px 24px; border-top: 1px solid var(--slate-100); display: flex; justify-content: flex-end; background: var(--slate-50);">
+                <button onclick="closeHistoryDetailsModal()" class="btn btn-secondary btn-sm">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const SENSOR_HISTORY_MAP = ${JSON.stringify(historyMap)};
+    function openHistoryDetailsModal(deviceId) {
+        const sensor = SENSOR_HISTORY_MAP[deviceId];
+        if (!sensor) return;
+        document.getElementById('modal-sensor-title').textContent = 'Registration History — ' + sensor.device_id;
+        document.getElementById('modal-sensor-subtitle').textContent = 'Total ' + sensor.total_attempts + ' registration attempt(s) recorded for this device';
+        const tbody = document.getElementById('modal-attempts-tbody');
+        tbody.innerHTML = '';
+        if (!sensor.attempts || sensor.attempts.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--slate-400);">No attempt records available.</td></tr>';
+        } else {
+            sensor.attempts.forEach((att, idx) => {
+                const attemptNum = sensor.attempts.length - idx;
+                let badgeClass = (att.status === 'APPROVED' || att.status === 'AUTO_APPROVED') ? 'badge-success' : att.status === 'PENDING' ? 'badge-warning' : 'badge-danger';
+                const meta = att.requester_metadata || {};
+                const ip = meta.ip || '—';
+                const hw = meta.hardwareModel || 'ESP32';
+                const fw = meta.firmwareVersion ? (' (FW: ' + meta.firmwareVersion + ')') : '';
+                const reviewStr = att.reviewed_at ? ('admin &bull; ' + formatDate(att.reviewed_at)) : (att.status === 'PENDING' ? '<span style="color:var(--warning-600)">Pending</span>' : '<span style="color:var(--slate-400)">Auto-Approved</span>');
+                const actionCell = att.status === 'PENDING'
+                    ? '<button onclick="approveRegistration(\\'' + att.id + '\\')" class="btn btn-primary btn-sm" style="padding: 2px 8px; font-size: 11px;">Approve</button> <button onclick="rejectRegistration(\\'' + att.id + '\\')" class="btn btn-ghost btn-sm" style="padding: 2px 8px; font-size: 11px; color: var(--danger-500);">Reject</button>'
+                    : '<span style="font-size: 11.5px; color: var(--slate-400);">Archived</span>';
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td><strong class=\"font-mono\" style=\"font-size: 12px; color: var(--slate-700);\">#' + attemptNum + '</strong></td>'
+                    + '<td><span class=\"badge ' + badgeClass + '\" style=\"font-size: 11px;\">' + att.status + '</span></td>'
+                    + '<td style=\"font-size: 12px; color: var(--slate-600); white-space: nowrap;\">' + formatDate(att.submitted_at) + '</td>'
+                    + '<td style=\"font-size: 12px; color: var(--slate-600);\">' + ip + ' | ' + hw + fw + '</td>'
+                    + '<td style=\"font-size: 12px; color: var(--slate-500);\">' + reviewStr + '</td>'
+                    + '<td style=\"font-size: 11.5px; color: var(--slate-500); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\">' + (att.review_reason || '—') + '</td>'
+                    + '<td style=\"text-align: right; white-space: nowrap;\">' + actionCell + '</td>';
+                tbody.appendChild(tr);
+            });
+        }
+        document.getElementById('history-details-modal').style.display = 'flex';
+    }
+    function closeHistoryDetailsModal() {
+        document.getElementById('history-details-modal').style.display = 'none';
+    }
+    document.getElementById('history-search-input')?.addEventListener('input', function(e) {
+        const term = e.target.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('.sensor-history-row');
+        rows.forEach(r => {
+            const did = r.getAttribute('data-device-id') || '';
+            r.style.display = (!term || did.includes(term)) ? '' : 'none';
+        });
+    });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeHistoryDetailsModal(); });
+    document.getElementById('history-details-modal')?.addEventListener('click', function(e) { if (e.target === this) closeHistoryDetailsModal(); });
+    </script>
+    `;
 
     return wrapInAdminLayout('Registration History', 'history', admin, content);
 }
@@ -1815,34 +2045,206 @@ function renderFullMetrics(admin) {
     return wrapInAdminLayout('Version Check Metrics', 'metrics', admin, content);
 }
 
-// 8. Audit Logs
-function renderFullAudit(admin) {
-    let rows = '';
-    db.audit_events.forEach(l => {
-        rows += `
-        <tr>
-            <td style="font-size: 12px; color: var(--slate-600); white-space: nowrap;">${formatDate(l.created_at)}</td>
-            <td><strong style="color: var(--slate-900); font-size: 13px;">${l.username}</strong></td>
-            <td><span class="badge badge-accent">${l.action}</span></td>
-            <td style="font-size: 12px; color: var(--slate-600);">${l.entity_type}</td>
-            <td class="font-mono" style="font-size: 12px; color: var(--slate-700);">${l.entity_id || '—'}</td>
-            <td class="font-mono" style="font-size: 12px; color: var(--slate-500);">${l.ip_address || '—'}</td>
-            <td style="font-size: 11.5px; color: var(--slate-500); max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${l.metadata || '—'}</td>
-        </tr>`;
+// 8. Audit Logs (Grouped by IP Address)
+function renderFullAudit(admin, searchFilter) {
+    const rawEvents = db.audit_events || [];
+    const grouped = new Map();
+
+    rawEvents.forEach(ev => {
+        const ip = ev.ip_address || '127.0.0.1';
+        if (!grouped.has(ip)) {
+            grouped.set(ip, []);
+        }
+        grouped.get(ip).push(ev);
     });
+
+    let ipGroups = [];
+    grouped.forEach((events, ip) => {
+        events.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        const latest = events[0];
+
+        if (searchFilter) {
+            const q = searchFilter.toLowerCase();
+            const matchesIp = ip.toLowerCase().includes(q);
+            const matchesUser = events.some(e => (e.username || '').toLowerCase().includes(q));
+            const matchesAction = events.some(e => (e.action || '').toLowerCase().includes(q));
+            if (!matchesIp && !matchesUser && !matchesAction) return;
+        }
+
+        const users = [];
+        events.forEach(e => {
+            const u = e.username || 'SYSTEM';
+            if (!users.includes(u)) users.push(u);
+        });
+
+        ipGroups.push({
+            ip_address: ip,
+            total_events: events.length,
+            latest_activity: latest.created_at,
+            distinct_users: users.join(', '),
+            latest_action: latest.action,
+            events: events
+        });
+    });
+
+    ipGroups.sort((a, b) => new Date(b.latest_activity) - new Date(a.latest_activity));
+
+    const auditMap = {};
+    ipGroups.forEach(g => {
+        auditMap[g.ip_address] = {
+            ip_address: g.ip_address,
+            total_events: g.total_events,
+            distinct_users: g.distinct_users,
+            latest_activity: g.latest_activity,
+            events: g.events
+        };
+    });
+
+    let rows = '';
+    if (ipGroups.length === 0) {
+        rows = `<tr><td colspan="6" style="text-align: center; padding: 36px; color: var(--slate-400);">${searchFilter ? `No audit records matching "${escapeHtml(searchFilter)}"` : 'No audit events recorded yet.'}</td></tr>`;
+    } else {
+        ipGroups.forEach(grp => {
+            rows += `
+            <tr class="audit-ip-row" data-ip="${escapeHtml(grp.ip_address.toLowerCase())}">
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 28px; height: 28px; border-radius: 6px; background: #f0fdf4; display: flex; align-items: center; justify-content: center; color: #16a34a;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                        </div>
+                        <strong class="font-mono" style="font-size: 13.5px; color: var(--slate-900);">${escapeHtml(grp.ip_address)}</strong>
+                    </div>
+                </td>
+                <td><span class="badge badge-accent" style="font-weight: 600;">${grp.total_events} event${grp.total_events > 1 ? 's' : ''}</span></td>
+                <td style="font-size: 13px; color: var(--slate-700);"><span style="font-weight: 600; color: var(--slate-800);">${escapeHtml(grp.distinct_users || 'SYSTEM')}</span></td>
+                <td><span class="badge badge-accent">${escapeHtml(grp.latest_action)}</span></td>
+                <td style="font-size: 12px; color: var(--slate-600); white-space: nowrap;">${formatDate(grp.latest_activity)}</td>
+                <td style="text-align: right; white-space: nowrap;">
+                    <button onclick="openIpAuditModal('${escapeHtml(grp.ip_address)}')" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 500;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        View Details
+                    </button>
+                </td>
+            </tr>`;
+        });
+    }
 
     const content = `
     <div class="card">
-        <div class="card-header"><div><h3 class="card-title">Administrative Audit Trail</h3><p class="card-desc">Immutable record of security and administrative operations</p></div></div>
+        <div class="card-header" style="flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;">
+            <div>
+                <h3 class="card-title">Administrative Audit Trail</h3>
+                <p class="card-desc">Security and administrative operations grouped by client IP address</p>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <form method="GET" action="/admin/audit" style="display: flex; gap: 6px; align-items: center;">
+                    <div style="position: relative;">
+                        <input 
+                            type="text" 
+                            id="audit-search-input"
+                            name="search" 
+                            value="${escapeHtml(searchFilter || '')}" 
+                            placeholder="Search IP address or user..." 
+                            class="input"
+                            style="height: 34px; padding-left: 28px; width: 220px; font-size: 13px;"
+                        >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 9px; top: 10px; color: var(--slate-400);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-sm" style="height: 34px;">Search</button>
+                    ${searchFilter ? `<a href="/admin/audit" class="btn btn-ghost btn-sm" style="height: 34px;">Clear</a>` : ''}
+                </form>
+            </div>
+        </div>
+
         <div class="card-content" style="padding: 0;">
             <div class="table-responsive">
                 <table class="data-table">
-                    <thead><tr><th>Timestamp</th><th>Administrator</th><th>Action</th><th>Entity</th><th>Target ID</th><th>IP Address</th><th>Details</th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th>Client IP Address</th>
+                            <th>Total Operations</th>
+                            <th>Associated User(s)</th>
+                            <th>Latest Action</th>
+                            <th>Last Activity</th>
+                            <th style="text-align: right;">Action</th>
+                        </tr>
+                    </thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>
         </div>
-    </div>`;
+    </div>
+
+    <!-- IP Audit Modal -->
+    <div id="ip-audit-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: #ffffff; border-radius: var(--radius-lg); max-width: 860px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); overflow: hidden;">
+            <div style="padding: 18px 24px; border-bottom: 1px solid var(--slate-100); display: flex; align-items: center; justify-content: space-between; background: var(--slate-50);">
+                <div>
+                    <h3 id="modal-ip-title" style="margin: 0; font-size: 17px; font-weight: 700; color: var(--slate-900);">Audit Logs</h3>
+                    <p id="modal-ip-subtitle" style="margin: 4px 0 0 0; font-size: 12.5px; color: var(--slate-500);">All recorded security and administrative operations originating from this IP</p>
+                </div>
+                <button onclick="closeIpAuditModal()" class="btn btn-ghost btn-sm" style="font-size: 18px; line-height: 1; padding: 4px 8px; color: var(--slate-400);">&times;</button>
+            </div>
+            <div style="padding: 0; overflow-y: auto; flex: 1;">
+                <table class="data-table" style="margin: 0;">
+                    <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Entity</th><th>Target ID</th><th>Details / Payload</th></tr></thead>
+                    <tbody id="modal-ip-events-tbody"></tbody>
+                </table>
+            </div>
+            <div style="padding: 14px 24px; border-top: 1px solid var(--slate-100); display: flex; justify-content: flex-end; background: var(--slate-50);">
+                <button onclick="closeIpAuditModal()" class="btn btn-secondary btn-sm">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const IP_AUDIT_MAP = ${JSON.stringify(auditMap)};
+    function openIpAuditModal(ipAddress) {
+        const group = IP_AUDIT_MAP[ipAddress];
+        if (!group) return;
+        document.getElementById('modal-ip-title').textContent = 'Audit Log Details — ' + group.ip_address;
+        document.getElementById('modal-ip-subtitle').textContent = 'Total ' + group.total_events + ' security event(s) recorded from this client IP address';
+        const tbody = document.getElementById('modal-ip-events-tbody');
+        tbody.innerHTML = '';
+        if (!group.events || group.events.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--slate-400);">No audit events available.</td></tr>';
+        } else {
+            group.events.forEach(ev => {
+                const tr = document.createElement('tr');
+                let metaStr = ev.metadata || '—';
+                try {
+                    if (typeof metaStr === 'string' && metaStr.startsWith('{')) {
+                        metaStr = JSON.stringify(JSON.parse(metaStr));
+                    }
+                } catch(e) {}
+                tr.innerHTML = '<td style=\"font-size: 12px; color: var(--slate-600); white-space: nowrap;\">' + formatDate(ev.created_at) + '</td>'
+                    + '<td><strong style=\"color: var(--slate-900); font-size: 12.5px;\">' + (ev.username || 'SYSTEM') + '</strong></td>'
+                    + '<td><span class=\"badge badge-accent\" style=\"font-size: 11px;\">' + ev.action + '</span></td>'
+                    + '<td style=\"font-size: 12px; color: var(--slate-600);\">' + (ev.entity_type || '—') + '</td>'
+                    + '<td class=\"font-mono\" style=\"font-size: 12px; color: var(--slate-700);\">' + (ev.entity_id || '—') + '</td>'
+                    + '<td style=\"font-size: 11.5px; color: var(--slate-500); max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\" title=\"' + escapeHtml(metaStr) + '\">' + escapeHtml(metaStr) + '</td>';
+                tbody.appendChild(tr);
+            });
+        }
+        document.getElementById('ip-audit-modal').style.display = 'flex';
+    }
+    function closeIpAuditModal() {
+        document.getElementById('ip-audit-modal').style.display = 'none';
+    }
+    document.getElementById('audit-search-input')?.addEventListener('input', function(e) {
+        const term = e.target.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('.audit-ip-row');
+        rows.forEach(r => {
+            const ip = r.getAttribute('data-ip') || '';
+            const user = r.children[2]?.textContent.toLowerCase() || '';
+            r.style.display = (!term || ip.includes(term) || user.includes(term)) ? '' : 'none';
+        });
+    });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeIpAuditModal(); });
+    document.getElementById('ip-audit-modal')?.addEventListener('click', function(e) { if (e.target === this) closeIpAuditModal(); });
+    </script>
+    `;
 
     return wrapInAdminLayout('Audit Logs', 'audit', admin, content);
 }
@@ -1868,6 +2270,6 @@ server.listen(PORT, HOST, () => {
     console.log(`👤 Admin Dashboard:        http://localhost:${PORT}/admin/dashboard`);
     console.log(`📡 Sensor Edge API:        http://localhost:${PORT}/api/v1/sensors`);
     console.log(`📤 Public Upload Portal:   http://localhost:${PORT}/upload`);
-    console.log(`🔑 Default Admin:          admin / admin123`);
+    console.log(`🛡️ Admin Sign-In:        http://localhost:${PORT}/admin/login`);
     console.log(`======================================================\n`);
 });

@@ -32,7 +32,7 @@
                 <form id="login-form" onsubmit="handleLogin(event)">
                     <div class="form-group">
                         <label class="form-label" for="username">Username</label>
-                        <input id="username" type="text" name="username" required autocomplete="username" autofocus class="input" placeholder="admin">
+                        <input id="username" type="text" name="username" required autocomplete="username" autofocus class="input" placeholder="Enter username">
                     </div>
 
                     <div class="form-group">
@@ -46,9 +46,6 @@
                         </button>
                     </div>
                 </form>
-            </div>
-            <div class="card-footer" style="justify-content: center; font-size: 12px; color: var(--slate-400);">
-                Default dev seed: <code>admin</code> / <code>admin123</code>
             </div>
         </div>
     </div>

@@ -492,6 +492,109 @@ class DeviceService
         return false;
     }
 
+    public static function listGroupedRequests(?string $search = null, ?string $status = null, int $page = 1, int $perPage = 20): array
+    {
+        $db = Database::getConnection();
+        $where = [];
+        $params = [];
+
+        if (!empty($search)) {
+            $where[] = 'r.device_id LIKE :search';
+            $params['search'] = '%' . trim($search) . '%';
+        }
+
+        if (!empty($status)) {
+            $where[] = 'r.device_id IN (SELECT device_id FROM fv_device_registration_requests WHERE status = :status)';
+            $params['status'] = strtoupper($status);
+        }
+
+        $whereClause = !empty($where) ? 'WHERE ' . implode(' AND ', $where) : '';
+
+        // 1. Count distinct sensor names
+        $countSql = "SELECT COUNT(DISTINCT r.device_id) FROM fv_device_registration_requests r {$whereClause}";
+        $countStmt = $db->prepare($countSql);
+        $countStmt->execute($params);
+        $total = (int)$countStmt->fetchColumn();
+
+        $offset = max(0, ($page - 1) * $perPage);
+
+        // 2. Fetch distinct device IDs ordered by latest submission
+        $devicesSql = "
+            SELECT 
+                r.device_id,
+                COUNT(*) as total_attempts,
+                MAX(r.submitted_at) as latest_submitted_at,
+                MIN(r.submitted_at) as first_submitted_at
+            FROM fv_device_registration_requests r
+            {$whereClause}
+            GROUP BY r.device_id
+            ORDER BY latest_submitted_at DESC
+            LIMIT {$perPage} OFFSET {$offset}
+        ";
+        $devStmt = $db->prepare($devicesSql);
+        $devStmt->execute($params);
+        $groupedDevices = $devStmt->fetchAll();
+
+        if (empty($groupedDevices)) {
+            return [
+                'sensors' => [],
+                'total' => $total,
+                'page' => $page,
+                'perPage' => $perPage,
+                'totalPages' => (int)ceil($total / $perPage)
+            ];
+        }
+
+        // 3. Fetch all requests for these unique devices
+        $deviceIds = array_column($groupedDevices, 'device_id');
+        $inPlaceholders = implode(',', array_fill(0, count($deviceIds), '?'));
+        
+        $attemptsSql = "
+            SELECT r.*, a.username as reviewer_username
+            FROM fv_device_registration_requests r
+            LEFT JOIN fv_admin_accounts a ON r.reviewed_by_admin_id = a.id
+            WHERE r.device_id IN ({$inPlaceholders})
+            ORDER BY r.submitted_at DESC
+        ";
+        $attStmt = $db->prepare($attemptsSql);
+        $attStmt->execute($deviceIds);
+        $allAttempts = $attStmt->fetchAll();
+
+        $attemptsByDevice = [];
+        foreach ($allAttempts as $att) {
+            $attemptsByDevice[$att['device_id']][] = $att;
+        }
+
+        $sensors = [];
+        foreach ($groupedDevices as $dev) {
+            $did = $dev['device_id'];
+            $devAttempts = $attemptsByDevice[$did] ?? [];
+            $latestAttempt = $devAttempts[0] ?? null;
+
+            $sensors[] = [
+                'device_id' => $did,
+                'total_attempts' => (int)$dev['total_attempts'],
+                'latest_submitted_at' => $dev['latest_submitted_at'],
+                'first_submitted_at' => $dev['first_submitted_at'],
+                'latest_status' => $latestAttempt['status'] ?? 'UNKNOWN',
+                'latest_metadata' => $latestAttempt ? (json_decode($latestAttempt['requester_metadata'] ?? '{}', true) ?: []) : [],
+                'latest_reviewed_by' => $latestAttempt['reviewer_username'] ?? null,
+                'latest_reviewed_at' => $latestAttempt['reviewed_at'] ?? null,
+                'latest_review_reason' => $latestAttempt['review_reason'] ?? null,
+                'latest_request_id' => $latestAttempt['id'] ?? null,
+                'attempts' => $devAttempts
+            ];
+        }
+
+        return [
+            'sensors' => $sensors,
+            'total' => $total,
+            'page' => $page,
+            'perPage' => $perPage,
+            'totalPages' => (int)ceil($total / $perPage)
+        ];
+    }
+
     public static function listRequests(?string $status = null, int $page = 1, int $perPage = 20): array
     {
         $db = Database::getConnection();

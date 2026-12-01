@@ -244,6 +244,9 @@ if ($path === '/api/admin/configuration' && $method === 'POST') {
 if (preg_match('#^/api/admin/configuration/([a-zA-Z0-9_\-]+)/activate$#', $path, $matches) && $method === 'POST') {
     AdminApiController::activateConfiguration($matches[1]);
 }
+if (preg_match('#^/api/admin/configuration/([a-zA-Z0-9_\-]+)/promote-stable$#', $path, $matches) && $method === 'POST') {
+    AdminApiController::promoteConfigurationStable($matches[1]);
+}
 if ($path === '/api/admin/code-files' && $method === 'GET') {
     AdminApiController::listCodeFiles();
 }

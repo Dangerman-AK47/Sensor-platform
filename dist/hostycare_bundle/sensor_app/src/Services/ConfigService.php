@@ -10,8 +10,27 @@ use RuntimeException;
 
 class ConfigService
 {
+    /**
+     * Ensure is_stable column exists in fv_global_sensor_configurations
+     */
+    public static function ensureSchemaUpdated(): void
+    {
+        static $checked = false;
+        if ($checked) return;
+        $checked = true;
+
+        try {
+            $db = Database::getConnection();
+            $check = $db->query("SHOW COLUMNS FROM fv_global_sensor_configurations LIKE 'is_stable'");
+            if (!$check || !$check->fetch()) {
+                $db->exec("ALTER TABLE fv_global_sensor_configurations ADD COLUMN is_stable TINYINT(1) NOT NULL DEFAULT 0 AFTER status");
+            }
+        } catch (\Throwable $e) {}
+    }
+
     public static function listConfigs(): array
     {
+        self::ensureSchemaUpdated();
         $db = Database::getConnection();
         $stmt = $db->query('
             SELECT c.*, 
@@ -25,16 +44,33 @@ class ConfigService
         return $stmt->fetchAll();
     }
 
-    public static function getActiveConfig(): ?array
+    public static function getActiveStableConfig(): ?array
     {
+        self::ensureSchemaUpdated();
+        $db = Database::getConnection();
+        $stmt = $db->query('SELECT * FROM fv_global_sensor_configurations WHERE is_stable = 1 LIMIT 1');
+        $cfg = $stmt->fetch();
+        return $cfg ?: null;
+    }
+
+    public static function getActiveBetaConfig(): ?array
+    {
+        self::ensureSchemaUpdated();
         $db = Database::getConnection();
         $stmt = $db->query('SELECT * FROM fv_global_sensor_configurations WHERE status = "ACTIVE" LIMIT 1');
         $cfg = $stmt->fetch();
         return $cfg ?: null;
     }
 
+    public static function getActiveConfig(): ?array
+    {
+        // Priority to active stable configuration; fallback to active beta
+        return self::getActiveStableConfig() ?: self::getActiveBetaConfig();
+    }
+
     public static function uploadConfig(string $version, array $file, string $adminId): array
     {
+        self::ensureSchemaUpdated();
         $version = trim($version);
         if (!Semver::isValid($version)) {
             throw new RuntimeException("Version '{$version}' does not adhere to strict semver (MAJOR.MINOR.PATCH).");
@@ -59,8 +95,8 @@ class ConfigService
         $id = bin2hex(random_bytes(16));
         $stmt = $db->prepare('
             INSERT INTO fv_global_sensor_configurations
-            (id, config_version, status, original_file_name, storage_key, mime_type, file_size_bytes, checksum, uploaded_by_admin_id, created_at)
-            VALUES (:id, :ver, "INACTIVE", :orig, :key, :mime, :size, :chk, :admin, NOW())
+            (id, config_version, status, is_stable, original_file_name, storage_key, mime_type, file_size_bytes, checksum, uploaded_by_admin_id, created_at)
+            VALUES (:id, :ver, "INACTIVE", 0, :orig, :key, :mime, :size, :chk, :admin, NOW())
         ');
         $stmt->execute([
             'id' => $id,
@@ -85,8 +121,13 @@ class ConfigService
         ];
     }
 
+    /**
+     * Activates a configuration as the active Beta version.
+     * Can be activated at ANY time regardless of whether it is an older or newer version.
+     */
     public static function activateConfig(string $id, string $adminId): array
     {
+        self::ensureSchemaUpdated();
         $db = Database::getConnection();
         $db->beginTransaction();
 
@@ -100,32 +141,17 @@ class ConfigService
                 throw new RuntimeException('Configuration record not found.');
             }
 
-            if ($target['status'] === 'ACTIVE') {
-                $db->rollBack();
-                return $target;
-            }
-
-            if ($target['status'] === 'ARCHIVED') {
-                $db->rollBack();
-                throw new RuntimeException('Archived configurations cannot be reactivated.');
-            }
-
-            // Get current active config
+            // Get currently active beta config
             $activeStmt = $db->query('SELECT * FROM fv_global_sensor_configurations WHERE status = "ACTIVE" LIMIT 1 FOR UPDATE');
             $active = $activeStmt->fetch();
 
-            if ($active) {
-                if (Semver::compare($target['config_version'], $active['config_version']) <= 0) {
-                    $db->rollBack();
-                    throw new RuntimeException("New version ({$target['config_version']}) must be strictly greater than active version ({$active['config_version']}).");
-                }
-
-                // Archive active config
-                $archiveStmt = $db->prepare('UPDATE fv_global_sensor_configurations SET status = "ARCHIVED" WHERE id = :id');
-                $archiveStmt->execute(['id' => $active['id']]);
+            if ($active && $active['id'] !== $id) {
+                // Set previously active beta to INACTIVE
+                $deactivateStmt = $db->prepare('UPDATE fv_global_sensor_configurations SET status = "INACTIVE" WHERE id = :id');
+                $deactivateStmt->execute(['id' => $active['id']]);
             }
 
-            // Activate new config
+            // Activate target config as Beta (any version allowed, older or newer)
             $activateStmt = $db->prepare('
                 UPDATE fv_global_sensor_configurations
                 SET status = "ACTIVE", activated_at = NOW(), activated_by_admin_id = :admin_id
@@ -135,11 +161,57 @@ class ConfigService
 
             $db->commit();
 
-            AuditService::log($adminId, 'ACTIVATE_CONFIG', 'GLOBAL_CONFIG', $id, [
-                'new_version' => $target['config_version'],
-                'previous_version' => $active['config_version'] ?? null
+            AuditService::log($adminId, 'ACTIVATE_BETA_CONFIG', 'GLOBAL_CONFIG', $id, [
+                'new_beta_version' => $target['config_version'],
+                'previous_beta_version' => $active['config_version'] ?? null
             ]);
 
+            $target['status'] = 'ACTIVE';
+            return $target;
+        } catch (\Exception $e) {
+            $db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Promotes a configuration from the beta pool to be the active Stable version.
+     */
+    public static function promoteToStable(string $id, string $adminId): array
+    {
+        self::ensureSchemaUpdated();
+        $db = Database::getConnection();
+        $db->beginTransaction();
+
+        try {
+            $stmt = $db->prepare('SELECT * FROM fv_global_sensor_configurations WHERE id = :id LIMIT 1 FOR UPDATE');
+            $stmt->execute(['id' => $id]);
+            $target = $stmt->fetch();
+
+            if (!$target) {
+                $db->rollBack();
+                throw new RuntimeException('Configuration record not found.');
+            }
+
+            // Get previous stable config if any
+            $prevStableStmt = $db->query('SELECT * FROM fv_global_sensor_configurations WHERE is_stable = 1 LIMIT 1 FOR UPDATE');
+            $prevStable = $prevStableStmt->fetch();
+
+            // Demote all currently stable configurations
+            $db->exec('UPDATE fv_global_sensor_configurations SET is_stable = 0');
+
+            // Promote target config to stable
+            $promoteStmt = $db->prepare('UPDATE fv_global_sensor_configurations SET is_stable = 1 WHERE id = :id');
+            $promoteStmt->execute(['id' => $id]);
+
+            $db->commit();
+
+            AuditService::log($adminId, 'PROMOTE_STABLE_CONFIG', 'GLOBAL_CONFIG', $id, [
+                'new_stable_version' => $target['config_version'],
+                'previous_stable_version' => $prevStable['config_version'] ?? null
+            ]);
+
+            $target['is_stable'] = 1;
             return $target;
         } catch (\Exception $e) {
             $db->rollBack();

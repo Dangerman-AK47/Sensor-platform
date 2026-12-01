@@ -64,9 +64,11 @@ declare(strict_types=1);
                         >
                     </div>
 
-                    <button type="submit" id="admin-save-btn" class="btn btn-primary" style="width: 100%;">
-                        Save Admin Credentials
-                    </button>
+                    <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
+                        <button type="submit" id="admin-save-btn" class="btn btn-primary btn-md" style="padding: 0 22px; width: auto; font-size: 13.5px; height: 38px;">
+                            Save Admin Credentials
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>
@@ -108,7 +110,7 @@ declare(strict_types=1);
                             class="input" 
                             placeholder="Leave blank to keep current password"
                         >
-                        <span style="font-size: 11.5px; color: var(--slate-400); margin-top: 4px; display: block;">Default is <code>password</code>. Min 4 characters.</span>
+                        <span style="font-size: 11.5px; color: var(--slate-400); margin-top: 4px; display: block;">Min 4 characters.</span>
                     </div>
 
                     <div style="margin-bottom: 20px;">
@@ -121,9 +123,11 @@ declare(strict_types=1);
                         >
                     </div>
 
-                    <button type="submit" id="user-save-btn" class="btn btn-primary" style="width: 100%; background: #4f46e5;">
-                        Save User Credentials
-                    </button>
+                    <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
+                        <button type="submit" id="user-save-btn" class="btn btn-primary btn-md" style="padding: 0 22px; width: auto; font-size: 13.5px; height: 38px; background: #4f46e5;">
+                            Save User Credentials
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>

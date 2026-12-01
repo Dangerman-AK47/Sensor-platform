@@ -135,12 +135,11 @@ $isAuth = !empty($isAuth);
                         type="text" 
                         id="portal-username" 
                         name="username" 
-                        value="user" 
                         required 
                         autocomplete="username"
                         class="input" 
                         style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; font-size: 14px; background: #fff; box-sizing: border-box;"
-                        placeholder="user"
+                        placeholder="Enter username"
                     >
                 </div>
 
@@ -149,7 +148,6 @@ $isAuth = !empty($isAuth);
                         <label for="portal-password" style="font-size: 12.5px; font-weight: 600; color: #334155;">
                             Password
                         </label>
-                        <span style="font-size: 11.5px; color: #94a3b8;">Default: password</span>
                     </div>
                     <input 
                         type="password" 

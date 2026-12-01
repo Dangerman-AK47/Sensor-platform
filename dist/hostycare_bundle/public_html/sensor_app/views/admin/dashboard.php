@@ -71,18 +71,7 @@ $deactivePercent = $totalSensors > 0 ? (100 - $activePercent) : 0;
         </div>
     </div>
 
-    <!-- 4. Pending Requests -->
-    <div class="stat-card">
-        <div class="stat-icon warning">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        </div>
-        <div class="stat-info">
-            <span class="stat-label">Pending requests</span>
-            <span id="stat-pending-requests" class="stat-value"><?= $stats['pendingRequests'] ?? 0 ?></span>
-        </div>
-    </div>
-
-    <!-- 5. Approved Requests -->
+    <!-- 4. Approved Requests -->
     <div class="stat-card">
         <div class="stat-icon success">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
@@ -155,7 +144,7 @@ $deactivePercent = $totalSensors > 0 ? (100 - $activePercent) : 0;
             <?php else: ?>
                 <div style="display: flex; flex-direction: column;">
                     <?php foreach ($stats['recentUploads'] as $upload): ?>
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--slate-100);">
+                        <div class="hover-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--slate-100);">
                             <div>
                                 <div style="font-weight: 500; color: var(--slate-800); font-size: 13.5px;"><?= htmlspecialchars($upload['original_file_name']) ?></div>
                                 <div style="font-size: 11.5px; color: var(--slate-500); display: flex; gap: 8px; margin-top: 2px;">
@@ -189,7 +178,7 @@ $deactivePercent = $totalSensors > 0 ? (100 - $activePercent) : 0;
             <?php else: ?>
                 <div style="display: flex; flex-direction: column;">
                     <?php foreach ($stats['recentRequests'] as $req): ?>
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--slate-100);">
+                        <div class="hover-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--slate-100);">
                             <div>
                                 <div class="font-mono" style="font-weight: 600; color: var(--slate-800);"><?= htmlspecialchars($req['device_id']) ?></div>
                                 <div style="font-size: 11.5px; color: var(--slate-400); margin-top: 2px;">

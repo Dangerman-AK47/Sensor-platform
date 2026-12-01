@@ -6,11 +6,14 @@ function formatCfgBytes($bytes) {
     if ($bytes >= 1024) return round($bytes / 1024, 2) . ' KB';
     return $bytes . ' B';
 }
+
+$activeStable = $activeStableConfig ?? null;
+$activeBeta = $activeBetaConfig ?? null;
 ?>
 
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
     <div>
-        <p style="font-size: 13.5px; color: var(--slate-500);">Over-the-air global configuration distribution for ESP32 fleet</p>
+        <p style="font-size: 13.5px; color: var(--slate-500); margin: 0;">Over-the-air global configuration distribution with dual Stable and Beta release channels</p>
     </div>
     <button onclick="openModal('upload-config-modal')" class="btn btn-primary btn-md">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
@@ -18,63 +21,111 @@ function formatCfgBytes($bytes) {
     </button>
 </div>
 
-<!-- Active Configuration Highlight Card -->
-<div class="card" style="margin-bottom: 24px; border-left: 4px solid var(--accent-500);">
-    <div class="card-header">
-        <div>
-            <h3 class="card-title">Currently Active Configuration</h3>
-            <p class="card-desc">Distributed to sensors on version-check and download requests</p>
+<!-- SECTION 1: Dual Channel Cards (Stable & Beta) -->
+<div class="grid-2col" style="margin-bottom: 24px;">
+    <!-- Stable Version Card -->
+    <div class="card" style="border-left: 4px solid var(--success-500);">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title" style="display: flex; align-items: center; gap: 8px;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--success-600)" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    Active Stable Version
+                </h3>
+                <p class="card-desc">Production release channel (promoted from Beta pool)</p>
+            </div>
+            <div>
+                <?php if ($activeStable): ?>
+                    <span class="badge badge-success">Production Stable</span>
+                <?php else: ?>
+                    <span class="badge badge-warning">No Stable Set</span>
+                <?php endif; ?>
+            </div>
         </div>
-        <div>
-            <?php if ($activeConfig): ?>
-                <span class="badge badge-success">Active Deployment</span>
+        <div class="card-content">
+            <?php if ($activeStable): ?>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                    <div>
+                        <span class="stat-label">Release Channel</span>
+                        <div style="margin-top: 5px;">
+                            <span class="badge badge-success" style="font-size: 12px; padding: 4px 10px; font-weight: 600;">Official Stable</span>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="stat-label">Configuration File</span>
+                        <div style="font-weight: 500; color: var(--slate-900); font-size: 13px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($activeStable['original_file_name']) ?>">
+                            <?= htmlspecialchars($activeStable['original_file_name']) ?> (<?= formatCfgBytes($activeStable['file_size_bytes']) ?>)
+                        </div>
+                    </div>
+                    <div style="grid-column: 1 / -1;">
+                        <span class="stat-label">SHA-256 Checksum</span>
+                        <div class="font-mono" style="font-size: 11px; color: var(--slate-500); margin-top: 2px; word-break: break-all;">
+                            <?= htmlspecialchars($activeStable['checksum'] ?? '—') ?>
+                        </div>
+                    </div>
+                </div>
             <?php else: ?>
-                <span class="badge badge-warning">No Active Configuration</span>
+                <div style="padding: 12px 14px; background-color: var(--slate-50); border: 1px dashed var(--slate-300); border-radius: var(--radius-md); color: var(--slate-600); font-size: 12.5px;">
+                    No configuration is currently promoted as Stable. Promote any candidate version from the Beta pool below to establish the primary production release.
+                </div>
             <?php endif; ?>
         </div>
     </div>
-    <div class="card-content">
-        <?php if ($activeConfig): ?>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-                <div>
-                    <span class="stat-label">Active Semver Version</span>
-                    <div class="font-mono" style="font-size: 22px; font-weight: 700; color: var(--accent-500); margin-top: 4px;">
-                        v<?= htmlspecialchars($activeConfig['config_version']) ?>
-                    </div>
-                </div>
-                <div>
-                    <span class="stat-label">Configuration File</span>
-                    <div style="font-weight: 500; color: var(--slate-900); margin-top: 4px;">
-                        <?= htmlspecialchars($activeConfig['original_file_name']) ?> (<?= formatCfgBytes($activeConfig['file_size_bytes']) ?>)
-                    </div>
-                </div>
-                <div>
-                    <span class="stat-label">Activated At</span>
-                    <div style="font-size: 13px; color: var(--slate-700); margin-top: 4px;">
-                        <?= !empty($activeConfig['activated_at']) ? date('M j, Y H:i:s', strtotime($activeConfig['activated_at'])) : '—' ?>
-                    </div>
-                </div>
-                <div>
-                    <span class="stat-label">SHA-256 Integrity Hash</span>
-                    <div class="font-mono" style="font-size: 11.5px; color: var(--slate-500); margin-top: 4px; word-break: break-all;">
-                        <?= htmlspecialchars($activeConfig['checksum'] ?? '—') ?>
-                    </div>
-                </div>
+
+    <!-- Beta Version Card -->
+    <div class="card" style="border-left: 4px solid var(--accent-500);">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title" style="display: flex; align-items: center; gap: 8px;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-500)" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    Active Beta Version
+                </h3>
+                <p class="card-desc">Candidate testing release (any version can be activated)</p>
             </div>
-        <?php else: ?>
-            <div style="padding: 16px; background-color: var(--warning-50); border: 1px solid var(--warning-500); border-radius: var(--radius-md); color: var(--warning-700); font-size: 13px;">
-                <strong>Notice:</strong> There is no configuration currently marked as ACTIVE. Sensors performing version-check calls will receive <code>NO_CONFIGURATION_AVAILABLE</code>. Upload a new configuration below and click Activate.
+            <div>
+                <?php if ($activeBeta): ?>
+                    <span class="badge badge-accent">Active Beta</span>
+                <?php else: ?>
+                    <span class="badge badge-neutral">No Active Beta</span>
+                <?php endif; ?>
             </div>
-        <?php endif; ?>
+        </div>
+        <div class="card-content">
+            <?php if ($activeBeta): ?>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                    <div>
+                        <span class="stat-label">Beta Semver Version</span>
+                        <div class="font-mono" style="font-size: 22px; font-weight: 700; color: var(--accent-500); margin-top: 2px;">
+                            v<?= htmlspecialchars($activeBeta['config_version']) ?>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="stat-label">Configuration File</span>
+                        <div style="font-weight: 500; color: var(--slate-900); font-size: 13px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($activeBeta['original_file_name']) ?>">
+                            <?= htmlspecialchars($activeBeta['original_file_name']) ?> (<?= formatCfgBytes($activeBeta['file_size_bytes']) ?>)
+                        </div>
+                    </div>
+                    <div style="grid-column: 1 / -1;">
+                        <span class="stat-label">SHA-256 Checksum</span>
+                        <div class="font-mono" style="font-size: 11px; color: var(--slate-500); margin-top: 2px; word-break: break-all;">
+                            <?= htmlspecialchars($activeBeta['checksum'] ?? '—') ?>
+                        </div>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div style="padding: 12px 14px; background-color: var(--slate-50); border: 1px dashed var(--slate-300); border-radius: var(--radius-md); color: var(--slate-600); font-size: 12.5px;">
+                    No Beta configuration is currently active. Any version in the pool can be activated at any time regardless of whether it is an older or newer release.
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
 </div>
 
-<!-- Configurations History Table -->
+<!-- SECTION 2: Configurations History Table -->
 <div class="card">
     <div class="card-header">
         <div>
-            <h3 class="card-title">Version History & Deployments</h3>
-            <p class="card-desc">All uploaded configurations (Semver forward-only progression)</p>
+            <h3 class="card-title">Configuration Versions & Pool Management</h3>
+            <p class="card-desc">All candidate configurations. Any version can be activated as Beta, and Stable is promoted directly from this pool.</p>
         </div>
     </div>
     <div class="card-content" style="padding: 0;">
@@ -82,59 +133,72 @@ function formatCfgBytes($bytes) {
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Version</th>
-                        <th>Status</th>
+                        <th>Beta Version</th>
+                        <th>Release Status</th>
                         <th>Filename</th>
                         <th>File Size</th>
-                        <th>SHA-256 Checksum</th>
                         <th>Uploaded By / Date</th>
-                        <th style="text-align: right;">Action</th>
+                        <th style="text-align: right; padding-right: 20px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($configs)): ?>
                         <tr>
-                            <td colspan="7" style="text-align: center; padding: 32px; color: var(--slate-400);">
+                            <td colspan="6" style="text-align: center; padding: 32px; color: var(--slate-400);">
                                 No configurations uploaded yet.
                             </td>
                         </tr>
                     <?php else: ?>
-                        <?php foreach ($configs as $cfg): ?>
+                        <?php foreach ($configs as $cfg): 
+                            $isStable = !empty($cfg['is_stable']);
+                            $isBeta = ($cfg['status'] === 'ACTIVE');
+                        ?>
                             <tr>
                                 <td>
-                                    <strong class="font-mono" style="font-size: 14px; color: var(--slate-900);">
+                                    <strong class="font-mono" style="font-size: 14.5px; color: var(--slate-900);">
                                         v<?= htmlspecialchars($cfg['config_version']) ?>
                                     </strong>
                                 </td>
                                 <td>
-                                    <?php
-                                    $bClass = match($cfg['status']) {
-                                        'ACTIVE' => 'badge-success',
-                                        'INACTIVE' => 'badge-warning',
-                                        'ARCHIVED' => 'badge-neutral',
-                                        default => 'badge-neutral'
-                                    };
-                                    ?>
-                                    <span class="badge <?= $bClass ?>"><?= htmlspecialchars($cfg['status']) ?></span>
+                                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                        <?php if ($isStable): ?>
+                                            <span class="badge badge-success">Stable</span>
+                                        <?php endif; ?>
+                                        <?php if ($isBeta): ?>
+                                            <span class="badge badge-accent">Active Beta</span>
+                                        <?php endif; ?>
+                                        <?php if (!$isStable && !$isBeta): ?>
+                                            <span class="badge badge-neutral">Candidate</span>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
                                 <td style="font-weight: 500; color: var(--slate-800);"><?= htmlspecialchars($cfg['original_file_name']) ?></td>
                                 <td style="font-size: 12px;"><?= formatCfgBytes($cfg['file_size_bytes']) ?></td>
-                                <td class="font-mono" style="font-size: 11px; color: var(--slate-400);" title="<?= htmlspecialchars($cfg['checksum'] ?? '') ?>">
-                                    <?= substr($cfg['checksum'] ?? '', 0, 16) ?>...
-                                </td>
                                 <td style="font-size: 12px; color: var(--slate-500);">
                                     <?= htmlspecialchars($cfg['uploader_username'] ?? 'admin') ?> &bull; <?= date('M j, Y', strtotime($cfg['created_at'])) ?>
                                 </td>
-                                <td style="text-align: right;">
-                                    <?php if ($cfg['status'] === 'INACTIVE'): ?>
-                                        <button onclick="activateConfig('<?= htmlspecialchars($cfg['id']) ?>', '<?= htmlspecialchars($cfg['config_version']) ?>')" class="btn btn-primary btn-sm">
-                                            Activate
-                                        </button>
-                                    <?php elseif ($cfg['status'] === 'ACTIVE'): ?>
-                                        <span style="font-size: 12px; font-weight: 500; color: var(--success-700);">Active</span>
-                                    <?php else: ?>
-                                        <span style="font-size: 12px; color: var(--slate-400);">Archived</span>
-                                    <?php endif; ?>
+                                <td style="text-align: right; padding-right: 20px; white-space: nowrap;">
+                                    <div style="display: inline-flex; gap: 6px; align-items: center;">
+                                        <?php if (!$isBeta): ?>
+                                            <button onclick="activateBeta('<?= htmlspecialchars($cfg['id']) ?>', '<?= htmlspecialchars($cfg['config_version']) ?>')" class="btn btn-secondary btn-sm" title="Activate as candidate Beta release (any version allowed)">
+                                                Activate Beta
+                                            </button>
+                                        <?php else: ?>
+                                            <span style="font-size: 11.5px; font-weight: 600; color: var(--accent-700); padding: 4px 6px;">Beta Active</span>
+                                        <?php endif; ?>
+
+                                        <?php if (!$isStable): ?>
+                                            <button onclick="promoteStable('<?= htmlspecialchars($cfg['id']) ?>', '<?= htmlspecialchars($cfg['original_file_name']) ?>')" class="btn btn-primary btn-sm" style="background: var(--success-600);" title="Promote configuration file to Stable">
+                                                Set as Stable
+                                            </button>
+                                        <?php else: ?>
+                                            <span style="font-size: 11.5px; font-weight: 600; color: var(--success-700); padding: 4px 6px;">Stable Set</span>
+                                        <?php endif; ?>
+
+                                        <a href="/api/v1/sensors/configuration/download?deviceId=ADMIN" class="btn btn-ghost btn-sm" title="Download config file">
+                                            Download
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -166,7 +230,7 @@ function formatCfgBytes($bytes) {
                     <input type="file" name="file" required class="input" style="padding-top: 5px;">
                 </div>
                 <div style="font-size: 12px; color: var(--slate-500); line-height: 1.4;">
-                    * Uploaded configs are initially marked <strong>INACTIVE</strong>. You can inspect the version record and click Activate when ready for fleet rollout.
+                    * Uploaded configs enter the Beta candidate pool. You can activate any version as Beta at any time, or promote it to the official Stable release.
                 </div>
             </div>
             <div class="card-footer">
@@ -194,8 +258,8 @@ async function handleConfigUpload(e) {
         });
         const json = await res.json();
         if (json.success) {
-            window.showToast('Configuration uploaded successfully!', 'success');
-            setTimeout(() => window.location.reload(), 800);
+            window.showToast('Configuration uploaded to candidate pool successfully!', 'success');
+            setTimeout(() => window.location.reload(), 600);
         } else {
             window.showToast(json.error || 'Upload failed', 'error');
             btn.disabled = false;
@@ -205,6 +269,44 @@ async function handleConfigUpload(e) {
         window.showToast('Network error during upload', 'error');
         btn.disabled = false;
         btn.textContent = 'Upload Configuration';
+    }
+}
+
+async function activateBeta(id, version) {
+    if (!confirm(`Activate v${version} as the active Beta configuration? (Any version can be activated at any time)`)) return;
+
+    try {
+        const res = await fetch(`/api/admin/configuration/${encodeURIComponent(id)}/activate`, {
+            method: 'POST'
+        });
+        const json = await res.json();
+        if (json.success) {
+            window.showToast(`v${version} activated as active Beta!`, 'success');
+            setTimeout(() => window.location.reload(), 600);
+        } else {
+            window.showToast(json.error || 'Activation failed', 'error');
+        }
+    } catch (e) {
+        window.showToast('Network error activating Beta', 'error');
+    }
+}
+
+async function promoteStable(id, filename) {
+    if (!confirm(`Promote "${filename}" to be the official ACTIVE STABLE configuration? Production sensors will receive this release.`)) return;
+
+    try {
+        const res = await fetch(`/api/admin/configuration/${encodeURIComponent(id)}/promote-stable`, {
+            method: 'POST'
+        });
+        const json = await res.json();
+        if (json.success) {
+            window.showToast(`Configuration promoted to Stable release successfully!`, 'success');
+            setTimeout(() => window.location.reload(), 600);
+        } else {
+            window.showToast(json.error || 'Promotion failed', 'error');
+        }
+    } catch (e) {
+        window.showToast('Network error promoting to Stable', 'error');
     }
 }
 </script>
