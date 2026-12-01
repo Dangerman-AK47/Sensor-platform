@@ -1622,7 +1622,7 @@ function renderFullConfigs(admin) {
         if (!isStable && !isBeta) badges += '<span class="badge badge-neutral">Candidate</span>';
 
         const betaBtn = !isBeta ? `<button onclick="activateBeta('${cfg.id}', '${cfg.config_version}')" class="btn btn-secondary btn-sm">Activate Beta</button>` : `<span style="font-size: 11.5px; font-weight: 600; color: var(--accent-700); padding: 4px 6px;">Beta Active</span>`;
-        const stableBtn = !isStable ? `<button onclick="promoteStable('${cfg.id}', '${escapeHtml(cfg.original_file_name)}')" class="btn btn-primary btn-sm" style="background: var(--success-600);">Set as Stable</button>` : `<span style="font-size: 11.5px; font-weight: 600; color: var(--success-700); padding: 4px 6px;">Stable Set</span>`;
+        const stableBtn = !isStable ? `<button onclick="promoteStable('${cfg.id}', '${escapeHtml(cfg.original_file_name)}')" class="btn btn-success btn-sm" style="background-color: #16a34a; color: #ffffff;">Set as Stable</button>` : `<span style="font-size: 11.5px; font-weight: 600; color: var(--success-700); padding: 4px 6px;">Stable Set</span>`;
 
         rows += `
         <tr>

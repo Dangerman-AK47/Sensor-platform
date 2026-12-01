@@ -188,7 +188,7 @@ $activeBeta = $activeBetaConfig ?? null;
                                         <?php endif; ?>
 
                                         <?php if (!$isStable): ?>
-                                            <button onclick="promoteStable('<?= htmlspecialchars($cfg['id']) ?>', '<?= htmlspecialchars($cfg['original_file_name']) ?>')" class="btn btn-primary btn-sm" style="background: var(--success-600);" title="Promote configuration file to Stable">
+                                            <button onclick="promoteStable('<?= htmlspecialchars($cfg['id']) ?>', '<?= htmlspecialchars($cfg['original_file_name']) ?>')" class="btn btn-success btn-sm" style="background-color: #16a34a; color: #ffffff;" title="Promote configuration file to Stable">
                                                 Set as Stable
                                             </button>
                                         <?php else: ?>
