@@ -124,8 +124,6 @@ class AdminViewController
             'activeBetaConfig' => $activeBeta,
             'groups' => $groups
         ]);
-            'activeBetaConfig' => $activeBeta
-        ]);
     }
 
     public static function codeFiles(): void
