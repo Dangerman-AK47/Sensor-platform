@@ -105,7 +105,8 @@ class SensorApiController
             DeviceService::updateSensorVersion($device['id'], $reported);
         }
 
-        $result = ConfigService::checkVersion($device['device_id'], $reported ?: '0.0.0');
+        $channel = !empty($input['channel']) ? trim((string)$input['channel']) : ($_GET['channel'] ?? null);
+        $result = ConfigService::checkVersion($device['device_id'], $reported ?: '0.0.0', $device['id'], $channel);
 
         Response::json($result);
     }
@@ -113,7 +114,8 @@ class SensorApiController
     public static function downloadConfiguration(): void
     {
         $device = self::requireSensorAuth();
-        $activeConfig = ConfigService::getActiveConfig();
+        $channel = $_GET['channel'] ?? null;
+        $activeConfig = ConfigService::getActiveConfigForDevice($device['id'], $channel);
 
         if (!$activeConfig) {
             Response::error('No active configuration available for download', 404);

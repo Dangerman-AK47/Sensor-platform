@@ -275,7 +275,9 @@ class AuthService
             $device = $stmt->fetch();
 
             if ($device && !empty($device['token_hash']) && password_verify($rawToken, $device['token_hash'])) {
-                self::touchDeviceSeen($device['id'], $device['first_seen_at']);
+                if (($device['status'] ?? '') === 'ACTIVE') {
+                    self::touchDeviceSeen($device['id'], $device['first_seen_at']);
+                }
                 return $device;
             }
         }
@@ -284,7 +286,9 @@ class AuthService
         $stmt = $db->query('SELECT * FROM fv_registered_devices WHERE token_hash IS NOT NULL');
         while ($device = $stmt->fetch()) {
             if (password_verify($rawToken, $device['token_hash'])) {
-                self::touchDeviceSeen($device['id'], $device['first_seen_at']);
+                if (($device['status'] ?? '') === 'ACTIVE') {
+                    self::touchDeviceSeen($device['id'], $device['first_seen_at']);
+                }
                 return $device;
             }
         }

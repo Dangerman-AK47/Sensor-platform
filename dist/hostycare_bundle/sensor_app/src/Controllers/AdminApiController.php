@@ -10,6 +10,7 @@ use App\Services\CodeFileService;
 use App\Services\StorageService;
 use App\Services\AuditService;
 use App\Services\SettingsService;
+use App\Services\GroupService;
 use App\Utils\Response;
 use Exception;
 
@@ -414,6 +415,70 @@ class AdminApiController
                 $admin['id']
             );
             Response::success($res, 'User credentials updated successfully. Portal login will now require this new password.');
+        } catch (Exception $e) {
+            Response::error($e->getMessage(), 400);
+        }
+    }
+
+    // =========================================================
+    // SENSOR GROUPS MANAGEMENT
+    // =========================================================
+    public static function listGroups(): void
+    {
+        self::requireAdmin();
+        Response::success([
+            'groups' => GroupService::listGroups(),
+            'sensors' => GroupService::listRegisteredSensorsWithGroup()
+        ]);
+    }
+
+    public static function createGroup(): void
+    {
+        $admin = self::requireAdmin();
+        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+        try {
+            $group = GroupService::createGroup($input, $admin['id']);
+            Response::success(['group' => $group], 'Sensor group created successfully', 201);
+        } catch (Exception $e) {
+            Response::error($e->getMessage(), 400);
+        }
+    }
+
+    public static function updateGroup(string $id): void
+    {
+        $admin = self::requireAdmin();
+        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+        try {
+            $group = GroupService::updateGroup($id, $input, $admin['id']);
+            Response::success(['group' => $group], 'Sensor group updated successfully');
+        } catch (Exception $e) {
+            Response::error($e->getMessage(), 400);
+        }
+    }
+
+    public static function deleteGroup(string $id): void
+    {
+        $admin = self::requireAdmin();
+        try {
+            $deleted = GroupService::deleteGroup($id, $admin['id']);
+            if (!$deleted) {
+                Response::error('Sensor group not found', 404);
+            }
+            Response::success(null, 'Sensor group deleted successfully');
+        } catch (Exception $e) {
+            Response::error($e->getMessage(), 400);
+        }
+    }
+
+    public static function removeSensorFromGroup(string $groupId, string $devicePk): void
+    {
+        $admin = self::requireAdmin();
+        try {
+            $removed = GroupService::removeSensorFromGroup($groupId, $devicePk, $admin['id']);
+            if (!$removed) {
+                Response::error('Sensor membership not found', 404);
+            }
+            Response::success(null, 'Sensor removed from group');
         } catch (Exception $e) {
             Response::error($e->getMessage(), 400);
         }

@@ -257,7 +257,7 @@ window.toggleSensorStatus = async function(deviceId, newStatus) {
 
     try {
         const res = await fetch(`/api/admin/sensors/${deviceId}/status`, {
-            method: 'PATCH',
+            method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status: newStatus })
         });

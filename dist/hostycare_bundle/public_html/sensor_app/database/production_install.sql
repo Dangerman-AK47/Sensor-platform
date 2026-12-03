@@ -276,6 +276,33 @@ VALUES
     NULL
 ) ON DUPLICATE KEY UPDATE `username` = VALUES(`username`);
 
+-- 12. Sensor Groups
+CREATE TABLE IF NOT EXISTS `fv_sensor_groups` (
+    `id` VARCHAR(36) NOT NULL,
+    `name` VARCHAR(100) NOT NULL,
+    `description` TEXT NULL,
+    `beta_config_id` VARCHAR(36) NULL,
+    `stable_config_id` VARCHAR(36) NULL,
+    `created_by_admin_id` VARCHAR(36) NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_group_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 13. Sensor Group Members
+CREATE TABLE IF NOT EXISTS `fv_sensor_group_members` (
+    `id` VARCHAR(36) NOT NULL,
+    `group_id` VARCHAR(36) NOT NULL,
+    `device_id_pk` VARCHAR(36) NOT NULL,
+    `added_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_device_group_member` (`device_id_pk`),
+    KEY `idx_group_members_group` (`group_id`),
+    CONSTRAINT `fk_group_member_group` FOREIGN KEY (`group_id`) REFERENCES `fv_sensor_groups` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_group_member_device` FOREIGN KEY (`device_id_pk`) REFERENCES `fv_registered_devices` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Baseline Active Configuration v1.1.0
 INSERT INTO `fv_global_sensor_configurations`
 (`id`, `config_version`, `status`, `original_file_name`, `storage_key`, `mime_type`, `file_size_bytes`, `checksum`, `uploaded_by_admin_id`, `activated_by_admin_id`, `activated_at`, `created_at`)

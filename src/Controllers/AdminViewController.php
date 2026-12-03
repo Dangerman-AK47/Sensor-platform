@@ -9,6 +9,7 @@ use App\Services\ConfigService;
 use App\Services\StorageService;
 use App\Services\AuditService;
 use App\Services\SettingsService;
+use App\Services\GroupService;
 use App\Utils\View;
 
 class AdminViewController
@@ -83,6 +84,27 @@ class AdminViewController
         ]);
     }
 
+    public static function groups(): void
+    {
+        $admin = self::requireAuth();
+        $groups = GroupService::listGroups();
+        $sensors = GroupService::listRegisteredSensorsWithGroup();
+        $configs = ConfigService::listConfigs();
+        $activeStable = ConfigService::getActiveStableConfig();
+        $activeBeta = ConfigService::getActiveBetaConfig();
+
+        View::render('admin.groups', [
+            'title' => 'Group Sensors',
+            'admin' => $admin,
+            'activeNav' => 'groups',
+            'groups' => $groups,
+            'sensors' => $sensors,
+            'configs' => $configs,
+            'activeStableConfig' => $activeStable,
+            'activeBetaConfig' => $activeBeta
+        ]);
+    }
+
     public static function configs(): void
     {
         $admin = self::requireAuth();
@@ -90,6 +112,7 @@ class AdminViewController
         $activeConfig = ConfigService::getActiveConfig();
         $activeStable = ConfigService::getActiveStableConfig();
         $activeBeta = ConfigService::getActiveBetaConfig();
+        $groups = GroupService::listGroups();
 
         View::render('admin.configs', [
             'title' => 'Configuration Settings',
@@ -98,6 +121,9 @@ class AdminViewController
             'configs' => $configs,
             'activeConfig' => $activeConfig,
             'activeStableConfig' => $activeStable,
+            'activeBetaConfig' => $activeBeta,
+            'groups' => $groups
+        ]);
             'activeBetaConfig' => $activeBeta
         ]);
     }

@@ -235,6 +235,27 @@ if (preg_match('#^/api/admin/sensors/([a-zA-Z0-9_\-]+)/status$#', $path, $matche
 if (preg_match('#^/api/admin/sensors/([a-zA-Z0-9_\-]+)/token$#', $path, $matches) && $method === 'POST') {
     AdminApiController::regenerateSensorToken($matches[1]);
 }
+if ($path === '/api/admin/groups' && $method === 'GET') {
+    AdminApiController::listGroups();
+}
+if ($path === '/api/admin/groups' && $method === 'POST') {
+    AdminApiController::createGroup();
+}
+if (preg_match('#^/api/admin/groups/([a-zA-Z0-9_\-]+)$#', $path, $matches) && ($method === 'PUT' || $method === 'PATCH' || $method === 'POST')) {
+    AdminApiController::updateGroup($matches[1]);
+}
+if (preg_match('#^/api/admin/groups/([a-zA-Z0-9_\-]+)/update$#', $path, $matches) && $method === 'POST') {
+    AdminApiController::updateGroup($matches[1]);
+}
+if (preg_match('#^/api/admin/groups/([a-zA-Z0-9_\-]+)$#', $path, $matches) && $method === 'DELETE') {
+    AdminApiController::deleteGroup($matches[1]);
+}
+if (preg_match('#^/api/admin/groups/([a-zA-Z0-9_\-]+)/delete$#', $path, $matches) && $method === 'POST') {
+    AdminApiController::deleteGroup($matches[1]);
+}
+if (preg_match('#^/api/admin/groups/([a-zA-Z0-9_\-]+)/sensors/([a-zA-Z0-9_\-]+)(?:/remove)?$#', $path, $matches) && ($method === 'DELETE' || $method === 'POST')) {
+    AdminApiController::removeSensorFromGroup($matches[1], $matches[2]);
+}
 if ($path === '/api/admin/configuration' && $method === 'GET') {
     AdminApiController::listConfigurations();
 }
@@ -330,6 +351,9 @@ if ($path === '/admin/dashboard' && $method === 'GET') {
 }
 if ($path === '/admin/sensors' && $method === 'GET') {
     AdminViewController::sensors();
+}
+if ($path === '/admin/groups' && $method === 'GET') {
+    AdminViewController::groups();
 }
 if (preg_match('#^/admin/sensors/([a-zA-Z0-9_\-]+)$#', $path, $matches) && $method === 'GET') {
     AdminViewController::sensorDetail($matches[1]);

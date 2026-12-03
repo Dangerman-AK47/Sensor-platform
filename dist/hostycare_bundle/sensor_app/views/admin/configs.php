@@ -9,16 +9,23 @@ function formatCfgBytes($bytes) {
 
 $activeStable = $activeStableConfig ?? null;
 $activeBeta = $activeBetaConfig ?? null;
+$groupsList = $groups ?? [];
 ?>
 
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
     <div>
         <p style="font-size: 13.5px; color: var(--slate-500); margin: 0;">Over-the-air global configuration distribution with dual Stable and Beta release channels</p>
     </div>
-    <button onclick="openModal('upload-config-modal')" class="btn btn-primary btn-md">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-        Upload New Configuration
-    </button>
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <button onclick="openGroupsDetailsModal()" class="btn btn-secondary btn-md" style="display: inline-flex; align-items: center; gap: 6px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Groups Details
+        </button>
+        <button onclick="openModal('upload-config-modal')" class="btn btn-primary btn-md">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            Upload New Configuration
+        </button>
+    </div>
 </div>
 
 <!-- SECTION 1: Dual Channel Cards (Stable & Beta) -->
@@ -209,6 +216,87 @@ $activeBeta = $activeBetaConfig ?? null;
     </div>
 </div>
 
+<!-- Groups Details Modal (Read-only with Edit redirect) -->
+<div id="groups-details-modal" class="modal-overlay">
+    <div class="modal-box" style="max-width: 860px; max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="card-header" style="background: var(--slate-50);">
+            <div>
+                <h3 class="card-title">Sensor Groups Configuration Details</h3>
+                <p class="card-desc">Overview of Beta, Stable, and assigned sensors per group</p>
+            </div>
+            <button type="button" onclick="closeGroupsDetailsModal()" class="btn btn-ghost btn-sm" style="font-size: 18px;">&times;</button>
+        </div>
+        <div style="padding: 0; overflow-y: auto; flex: 1;">
+            <table class="data-table" style="margin: 0;">
+                <thead>
+                    <tr>
+                        <th>Group Name</th>
+                        <th>Stable Version</th>
+                        <th>Beta Version</th>
+                        <th>Sensors</th>
+                        <th style="text-align: right; padding-right: 20px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($groupsList)): ?>
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 32px; color: var(--slate-400);">
+                                No sensor groups configured yet. <a href="/admin/groups" style="color: var(--accent-600); font-weight: 500;">Create one in Group Sensors &rarr;</a>
+                            </td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($groupsList as $grp): ?>
+                            <tr>
+                                <td style="vertical-align: top;">
+                                    <strong style="color: var(--slate-900); font-size: 13.5px;"><?= htmlspecialchars($grp['name']) ?></strong>
+                                    <?php if (!empty($grp['description'])): ?>
+                                        <div style="font-size: 11.5px; color: var(--slate-500); margin-top: 2px;"><?= htmlspecialchars($grp['description']) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td style="vertical-align: top;">
+                                    <?php if (!empty($grp['stable_config_id'])): ?>
+                                        <span class="badge badge-success">Stable</span>
+                                        <div style="font-size: 12px; color: var(--slate-700); margin-top: 4px;"><?= htmlspecialchars($grp['stable_file_name'] ?? 'Selected') ?></div>
+                                    <?php else: ?>
+                                        <span class="badge badge-neutral">Global Default</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td style="vertical-align: top;">
+                                    <?php if (!empty($grp['beta_config_id'])): ?>
+                                        <span class="badge badge-accent font-mono">v<?= htmlspecialchars($grp['beta_config_version'] ?? '?') ?></span>
+                                        <div style="font-size: 12px; color: var(--slate-700); margin-top: 4px;"><?= htmlspecialchars($grp['beta_file_name'] ?? '') ?></div>
+                                    <?php else: ?>
+                                        <span class="badge badge-neutral">Global Default</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td style="vertical-align: top; max-width: 280px;">
+                                    <?php if (empty($grp['members'])): ?>
+                                        <span style="font-size: 12px; color: var(--slate-400);">No sensors assigned</span>
+                                    <?php else: ?>
+                                        <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                            <?php foreach ($grp['members'] as $m): ?>
+                                                <span class="badge <?= $m['status'] === 'ACTIVE' ? 'badge-success' : 'badge-neutral' ?> font-mono" style="font-size: 11px;">
+                                                    <?= htmlspecialchars($m['device_id']) ?>
+                                                </span>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </td>
+                                <td style="text-align: right; padding-right: 20px; vertical-align: top; white-space: nowrap;">
+                                    <a href="/admin/groups?edit=<?= urlencode($grp['id']) ?>" class="btn btn-secondary btn-sm">Edit</a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer">
+            <button type="button" onclick="closeGroupsDetailsModal()" class="btn btn-secondary btn-sm">Close</button>
+        </div>
+    </div>
+</div>
+
 <!-- Upload Configuration Modal -->
 <div id="upload-config-modal" class="modal-overlay">
     <div class="modal-box">
@@ -242,6 +330,13 @@ $activeBeta = $activeBetaConfig ?? null;
 </div>
 
 <script>
+function openGroupsDetailsModal() {
+    document.getElementById('groups-details-modal').classList.add('active');
+}
+function closeGroupsDetailsModal() {
+    document.getElementById('groups-details-modal').classList.remove('active');
+}
+
 async function handleConfigUpload(e) {
     e.preventDefault();
     const form = e.target;

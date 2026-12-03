@@ -137,6 +137,7 @@ $isAuth = !empty($isAuth);
                         name="username" 
                         required 
                         autocomplete="username"
+                        autofocus
                         class="input" 
                         style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; font-size: 14px; background: #fff; box-sizing: border-box;"
                         placeholder="Enter username"
@@ -158,7 +159,6 @@ $isAuth = !empty($isAuth);
                         class="input" 
                         style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; font-size: 14px; background: #fff; box-sizing: border-box;"
                         placeholder="••••••••"
-                        autofocus
                     >
                 </div>
 

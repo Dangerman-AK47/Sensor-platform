@@ -68,6 +68,52 @@ class ConfigService
         return self::getActiveStableConfig() ?: self::getActiveBetaConfig();
     }
 
+    public static function getConfigById(?string $id): ?array
+    {
+        if (empty($id)) {
+            return null;
+        }
+        self::ensureSchemaUpdated();
+        $db = Database::getConnection();
+        $stmt = $db->prepare('SELECT * FROM fv_global_sensor_configurations WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $id]);
+        $cfg = $stmt->fetch();
+        return $cfg ?: null;
+    }
+
+    /**
+     * Resolves the active configuration for a specific sensor device.
+     * - If the sensor belongs to a Group, uses that Group's Stable/Beta config without affecting other sensors.
+     * - If ungrouped, uses the Global Stable/Beta config.
+     */
+    public static function getActiveConfigForDevice(string $devicePk, ?string $channel = null): ?array
+    {
+        $channel = $channel ? strtolower(trim($channel)) : null;
+        $group = GroupService::getGroupForDevice($devicePk);
+
+        if ($group) {
+            if ($channel === 'beta') {
+                return self::getConfigById($group['beta_config_id'] ?? null)
+                    ?: self::getConfigById($group['stable_config_id'] ?? null)
+                    ?: self::getActiveBetaConfig()
+                    ?: self::getActiveStableConfig();
+            }
+            if ($channel === 'stable') {
+                return self::getConfigById($group['stable_config_id'] ?? null)
+                    ?: self::getConfigById($group['beta_config_id'] ?? null)
+                    ?: self::getActiveConfig();
+            }
+            return self::getConfigById($group['stable_config_id'] ?? null)
+                ?: self::getConfigById($group['beta_config_id'] ?? null)
+                ?: self::getActiveConfig();
+        }
+
+        if ($channel === 'beta') {
+            return self::getActiveBetaConfig() ?: self::getActiveStableConfig();
+        }
+        return self::getActiveConfig();
+    }
+
     public static function uploadConfig(string $version, array $file, string $adminId): array
     {
         self::ensureSchemaUpdated();
@@ -219,10 +265,12 @@ class ConfigService
         }
     }
 
-    public static function checkVersion(string $deviceId, string $reportedVersion): array
+    public static function checkVersion(string $deviceId, string $reportedVersion, ?string $devicePk = null, ?string $channel = null): array
     {
         $db = Database::getConnection();
-        $active = self::getActiveConfig();
+        $active = $devicePk
+            ? self::getActiveConfigForDevice($devicePk, $channel)
+            : self::getActiveConfig();
 
         if (!Semver::isValid($reportedVersion)) {
             $result = 'INVALID_VERSION';

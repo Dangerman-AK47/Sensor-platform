@@ -214,7 +214,8 @@ let db = {
             metadata: '{"device_id":"SENSOR-001"}',
             created_at: new Date(Date.now() - 7 * 86400000).toISOString()
         }
-    ]
+    ],
+    sensor_groups: []
 };
 
 // Write sample configuration file to disk
@@ -311,8 +312,10 @@ function authenticateSensor(req) {
     }
 
     if (dev) {
-        dev.last_seen_at = new Date().toISOString();
-        saveDb();
+        if (dev.status === 'ACTIVE') {
+            dev.last_seen_at = new Date().toISOString();
+            saveDb();
+        }
         return dev;
     }
     return null;
@@ -354,6 +357,27 @@ function escapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+function getActiveConfigForDevice(dev, channel) {
+    const ch = channel ? String(channel).toLowerCase().trim() : null;
+    const groups = db.sensor_groups || [];
+    const group = groups.find(g => Array.isArray(g.sensor_ids) && g.sensor_ids.includes(dev.id));
+    const findCfg = (id) => id ? db.global_sensor_configurations.find(c => c.id === id) : null;
+    const globalStable = db.global_sensor_configurations.find(c => c.is_stable);
+    const globalBeta = db.global_sensor_configurations.find(c => c.status === 'ACTIVE');
+
+    if (group) {
+        if (ch === 'beta') {
+            return findCfg(group.beta_config_id) || findCfg(group.stable_config_id) || globalBeta || globalStable;
+        }
+        return findCfg(group.stable_config_id) || findCfg(group.beta_config_id) || globalStable || globalBeta;
+    }
+
+    if (ch === 'beta') {
+        return globalBeta || globalStable;
+    }
+    return globalStable || globalBeta;
 }
 
 function readBody(req) {
@@ -520,7 +544,7 @@ const server = http.createServer(async (req, res) => {
             dev.last_seen_at = new Date().toISOString();
         }
 
-        const activeCfg = db.global_sensor_configurations.find(c => c.status === 'ACTIVE');
+        const activeCfg = getActiveConfigForDevice(dev, body.channel || parsedUrl.searchParams.get('channel'));
         if (!activeCfg) {
             saveDb();
             return sendJson(res, { result: 'NO_CONFIGURATION_AVAILABLE' });
@@ -553,8 +577,9 @@ const server = http.createServer(async (req, res) => {
         }
         const dev = authenticateSensor(req);
         if (!dev) return sendError(res, 'Unauthorized', 401);
+        if (dev.status !== 'ACTIVE') return sendError(res, 'Forbidden: Sensor is deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
 
-        const activeCfg = db.global_sensor_configurations.find(c => c.status === 'ACTIVE');
+        const activeCfg = getActiveConfigForDevice(dev, parsedUrl.searchParams.get('channel'));
         if (!activeCfg) return sendError(res, 'No active configuration', 404);
 
         // Update sensor version in registered device immediately
@@ -616,6 +641,7 @@ const server = http.createServer(async (req, res) => {
         }
         const dev = authenticateSensor(req);
         if (!dev) return sendError(res, 'Unauthorized', 401);
+        if (dev.status !== 'ACTIVE') return sendError(res, 'Forbidden: Sensor is deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
 
         res.writeHead(200, {
             'Content-Type': 'text/plain',
@@ -629,7 +655,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/v1/sensors/upload' && method === 'POST') {
         const dev = authenticateSensor(req);
         if (!dev) return sendError(res, 'Unauthorized', 401);
-        if (dev.status !== 'ACTIVE') return sendError(res, 'Sensor deactivated', 403);
+        if (dev.status !== 'ACTIVE') return sendError(res, 'Forbidden: Sensor is deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
 
         const rawBody = await readBody(req);
         const uploadId = 'UPL-' + Date.now();
@@ -1116,6 +1142,118 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, { success: true, message: 'User credentials updated successfully' });
     }
 
+    // SENSOR GROUPS ADMIN APIS
+    if (pathname === '/api/admin/groups' && method === 'GET') {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+        if (!db.sensor_groups) db.sensor_groups = [];
+        return sendJson(res, { success: true, groups: db.sensor_groups });
+    }
+
+    if (pathname === '/api/admin/groups' && method === 'POST') {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+        if (!db.sensor_groups) db.sensor_groups = [];
+
+        const bodyBuf = await readBody(req);
+        const body = JSON.parse(bodyBuf.toString() || '{}');
+        const name = (body.name || '').trim();
+        if (!name) return sendError(res, 'Group name is required', 400);
+        if (db.sensor_groups.some(g => g.name.toLowerCase() === name.toLowerCase())) {
+            return sendError(res, `A group named '${name}' already exists.`, 400);
+        }
+
+        const sensorIds = Array.isArray(body.sensorIds) ? [...new Set(body.sensorIds.map(String))] : [];
+        // Remove these sensors from any other group
+        db.sensor_groups.forEach(g => {
+            g.sensor_ids = (g.sensor_ids || []).filter(sid => !sensorIds.includes(sid));
+        });
+
+        const newGroup = {
+            id: 'grp-' + Date.now(),
+            name,
+            description: (body.description || '').trim(),
+            beta_config_id: body.betaConfigId || null,
+            stable_config_id: body.stableConfigId || null,
+            sensor_ids: sensorIds,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+        };
+        db.sensor_groups.unshift(newGroup);
+        logAudit(admin.id, admin.username, 'CREATE_SENSOR_GROUP', 'SENSOR_GROUP', newGroup.id, { name, sensor_count: sensorIds.length }, req.socket.remoteAddress);
+        saveDb();
+        return sendJson(res, { success: true, group: newGroup }, 201);
+    }
+
+    if (pathname.startsWith('/api/admin/groups/') && (pathname.endsWith('/update') || (pathname.split('/').length === 5 && ['PUT', 'PATCH', 'POST'].includes(method)))) {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+        if (!db.sensor_groups) db.sensor_groups = [];
+
+        const groupId = pathname.split('/')[4];
+        const grp = db.sensor_groups.find(g => g.id === groupId);
+        if (!grp) return sendError(res, 'Sensor group not found', 404);
+
+        const bodyBuf = await readBody(req);
+        const body = JSON.parse(bodyBuf.toString() || '{}');
+        const name = body.name !== undefined ? String(body.name).trim() : grp.name;
+        if (!name) return sendError(res, 'Group name cannot be empty', 400);
+        if (db.sensor_groups.some(g => g.id !== groupId && g.name.toLowerCase() === name.toLowerCase())) {
+            return sendError(res, `Another group named '${name}' already exists.`, 400);
+        }
+
+        grp.name = name;
+        if (body.description !== undefined) grp.description = String(body.description).trim();
+        if (body.betaConfigId !== undefined) grp.beta_config_id = body.betaConfigId || null;
+        if (body.stableConfigId !== undefined) grp.stable_config_id = body.stableConfigId || null;
+        if (Array.isArray(body.sensorIds)) {
+            const sensorIds = [...new Set(body.sensorIds.map(String))];
+            db.sensor_groups.forEach(g => {
+                if (g.id !== groupId) {
+                    g.sensor_ids = (g.sensor_ids || []).filter(sid => !sensorIds.includes(sid));
+                }
+            });
+            grp.sensor_ids = sensorIds;
+        }
+        grp.updated_at = new Date().toISOString();
+        logAudit(admin.id, admin.username, 'UPDATE_SENSOR_GROUP', 'SENSOR_GROUP', grp.id, { name: grp.name }, req.socket.remoteAddress);
+        saveDb();
+        return sendJson(res, { success: true, group: grp });
+    }
+
+    if (pathname.startsWith('/api/admin/groups/') && (pathname.endsWith('/delete') || (pathname.split('/').length === 5 && method === 'DELETE'))) {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+        if (!db.sensor_groups) db.sensor_groups = [];
+
+        const groupId = pathname.split('/')[4];
+        const idx = db.sensor_groups.findIndex(g => g.id === groupId);
+        if (idx === -1) return sendError(res, 'Sensor group not found', 404);
+
+        const [removed] = db.sensor_groups.splice(idx, 1);
+        logAudit(admin.id, admin.username, 'DELETE_SENSOR_GROUP', 'SENSOR_GROUP', groupId, { name: removed.name }, req.socket.remoteAddress);
+        saveDb();
+        return sendJson(res, { success: true, message: 'Sensor group deleted successfully' });
+    }
+
+    if (pathname.startsWith('/api/admin/groups/') && pathname.includes('/sensors/') && (method === 'DELETE' || method === 'POST')) {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+        if (!db.sensor_groups) db.sensor_groups = [];
+
+        const parts = pathname.split('/');
+        const groupId = parts[4];
+        const devicePk = parts[6];
+        const grp = db.sensor_groups.find(g => g.id === groupId);
+        if (!grp) return sendError(res, 'Sensor group not found', 404);
+
+        grp.sensor_ids = (grp.sensor_ids || []).filter(id => id !== devicePk);
+        grp.updated_at = new Date().toISOString();
+        logAudit(admin.id, admin.username, 'REMOVE_SENSOR_FROM_GROUP', 'SENSOR_GROUP', groupId, { device_pk: devicePk }, req.socket.remoteAddress);
+        saveDb();
+        return sendJson(res, { success: true, message: 'Sensor removed from group' });
+    }
+
     // Dev test helper to reset credentials to initial defaults
     if (pathname === '/api/dev/reset-test-state' && method === 'POST') {
         if (db.admin_accounts && db.admin_accounts[0]) {
@@ -1199,6 +1337,13 @@ const server = http.createServer(async (req, res) => {
             const status = parsedUrl.searchParams.get('status') || '';
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
             res.end(renderFullSensors(admin, search, status));
+            return;
+        }
+
+        // 2b. Group Sensors
+        if (pathname === '/admin/groups') {
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(renderFullGroups(admin));
             return;
         }
 
@@ -1606,6 +1751,230 @@ function renderFullSensorDetail(admin, dev) {
     return wrapInAdminLayout(`Sensor ${dev.device_id}`, 'sensors', admin, content);
 }
 
+// 3b. Group Sensors
+function renderFullGroups(admin) {
+    if (!db.sensor_groups) db.sensor_groups = [];
+    const groups = db.sensor_groups;
+    const sensors = db.registered_devices || [];
+    const configs = db.global_sensor_configurations || [];
+    const activeStable = configs.find(c => c.is_stable);
+    const activeBeta = configs.find(c => c.status === 'ACTIVE');
+
+    const deviceGroupMap = {};
+    const deviceGroupIdMap = {};
+    groups.forEach(g => {
+        (g.sensor_ids || []).forEach(sid => {
+            deviceGroupMap[sid] = g.name;
+            deviceGroupIdMap[sid] = g.id;
+        });
+    });
+
+    const groupedCount = Object.keys(deviceGroupMap).length;
+    const ungroupedCount = Math.max(0, sensors.length - groupedCount);
+
+    const groupsJsonMap = {};
+    groups.forEach(g => {
+        groupsJsonMap[g.id] = {
+            id: g.id,
+            name: g.name,
+            description: g.description || '',
+            beta_config_id: g.beta_config_id || '',
+            stable_config_id: g.stable_config_id || '',
+            member_pks: g.sensor_ids || []
+        };
+    });
+
+    let groupRows = '';
+    if (groups.length === 0) {
+        groupRows = `<tr><td colspan="5" style="text-align: center; padding: 40px; color: var(--slate-400);">No sensor groups created yet. All registered sensors currently follow the Global Stable &amp; Beta versions.</td></tr>`;
+    } else {
+        groups.forEach(g => {
+            const sCfg = g.stable_config_id ? configs.find(c => c.id === g.stable_config_id) : null;
+            const bCfg = g.beta_config_id ? configs.find(c => c.id === g.beta_config_id) : null;
+            const members = (g.sensor_ids || []).map(sid => sensors.find(s => s.id === sid)).filter(Boolean);
+
+            const stableHtml = sCfg
+                ? `<span class="badge badge-success">Stable</span><div style="font-size:12px;color:var(--slate-700);margin-top:4px;">${escapeHtml(sCfg.original_file_name)}</div>`
+                : `<span class="badge badge-neutral">Global Default</span>`;
+
+            const betaHtml = bCfg
+                ? `<span class="badge badge-accent font-mono">v${escapeHtml(bCfg.config_version)}</span><div style="font-size:12px;color:var(--slate-700);margin-top:4px;">${escapeHtml(bCfg.original_file_name)}</div>`
+                : `<span class="badge badge-neutral">Global Default</span>`;
+
+            const membersHtml = members.length === 0
+                ? `<span style="font-size:12px;color:var(--slate-400);">No sensors assigned</span>`
+                : `<div style="display:flex;flex-wrap:wrap;gap:6px;">` + members.map(m => `
+                    <span class="badge ${m.status === 'ACTIVE' ? 'badge-success' : 'badge-neutral'}" style="display:inline-flex;align-items:center;gap:5px;padding-right:6px;">
+                        <span class="font-mono">${escapeHtml(m.device_id)}</span>
+                        <button type="button" onclick="removeSensorFromGroup('${g.id}', '${m.id}', '${escapeHtml(m.device_id)}')" title="Remove from group" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:700;padding:0 2px;line-height:1;font-size:13px;">&times;</button>
+                    </span>`).join('') + `</div>`;
+
+            groupRows += `
+            <tr>
+                <td style="vertical-align:top;"><div style="font-weight:600;color:var(--slate-900);font-size:14px;">${escapeHtml(g.name)}</div>${g.description ? `<div style="font-size:12px;color:var(--slate-500);margin-top:2px;">${escapeHtml(g.description)}</div>` : ''}</td>
+                <td style="vertical-align:top;">${stableHtml}</td>
+                <td style="vertical-align:top;">${betaHtml}</td>
+                <td style="vertical-align:top;max-width:340px;">${membersHtml}</td>
+                <td style="text-align:right;padding-right:20px;white-space:nowrap;vertical-align:top;">
+                    <div style="display:inline-flex;gap:6px;">
+                        <button onclick="openEditGroupModal('${g.id}')" class="btn btn-secondary btn-sm">Edit Group</button>
+                        <button onclick="deleteGroup('${g.id}', '${escapeHtml(g.name)}')" class="btn btn-ghost btn-sm" style="color:var(--danger-500);">Delete</button>
+                    </div>
+                </td>
+            </tr>`;
+        });
+    }
+
+    const configOptionsStable = configs.map(c => `<option value="${c.id}">${escapeHtml(c.original_file_name)} (v${escapeHtml(c.config_version)})</option>`).join('');
+    const configOptionsBeta = configs.map(c => `<option value="${c.id}">v${escapeHtml(c.config_version)} — ${escapeHtml(c.original_file_name)}</option>`).join('');
+    const checklistHtml = sensors.length === 0
+        ? `<div style="padding:12px;text-align:center;color:var(--slate-400);font-size:12.5px;">No registered sensors found.</div>`
+        : sensors.map(s => `
+            <label class="hover-row sensor-check-item" data-device-id="${escapeHtml(s.device_id.toLowerCase())}" data-group-id="${escapeHtml(deviceGroupIdMap[s.id] || '')}" style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:6px;cursor:pointer;">
+                <span style="display:flex;align-items:center;gap:8px;">
+                    <input type="checkbox" class="group-sensor-checkbox" value="${s.id}">
+                    <strong class="font-mono" style="font-size:13px;color:var(--slate-900);">${escapeHtml(s.device_id)}</strong>
+                    <span class="badge ${s.status === 'ACTIVE' ? 'badge-success' : 'badge-neutral'}" style="font-size:10.5px;">${s.status}</span>
+                </span>
+                <span style="font-size:11.5px;color:var(--slate-500);">${deviceGroupMap[s.id] ? 'In: ' + escapeHtml(deviceGroupMap[s.id]) : 'Available'}</span>
+            </label>`).join('') + `<div id="no-available-sensors-msg" style="display:none;padding:12px;text-align:center;color:var(--slate-400);font-size:12.5px;">All registered sensors are already assigned to other groups.</div>`;
+
+    const content = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <p style="font-size:13.5px;color:var(--slate-500);margin:0;">Organize registered sensors into groups with independent Stable &amp; Beta configurations without affecting ungrouped sensors.</p>
+        <button onclick="openCreateGroupModal()" class="btn btn-primary btn-md">Create Sensor Group</button>
+    </div>
+
+    <div class="grid-stats" style="margin-bottom:24px;">
+        <div class="stat-card"><div class="stat-icon accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="stat-info"><span class="stat-label">Total Groups</span><span class="stat-value">${groups.length}</span></div></div>
+        <div class="stat-card"><div class="stat-icon success"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-info"><span class="stat-label">Grouped Sensors</span><span class="stat-value">${groupedCount}</span></div></div>
+        <div class="stat-card"><div class="stat-icon neutral"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg></div><div class="stat-info"><span class="stat-label">Ungrouped (Global Default)</span><span class="stat-value">${ungroupedCount}</span></div></div>
+        <div class="stat-card"><div class="stat-icon accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></div><div class="stat-info"><span class="stat-label">Global Stable / Beta</span><span class="stat-value" style="font-size:14px;font-weight:600;">${activeStable ? escapeHtml(activeStable.original_file_name) : 'No Stable'} / ${activeBeta ? 'v' + escapeHtml(activeBeta.config_version) : 'No Beta'}</span></div></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div><h3 class="card-title">Configured Sensor Groups</h3><p class="card-desc">Each group can run its own Stable and Beta configuration independently of global settings and other groups.</p></div></div>
+        <div class="card-content" style="padding:0;">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Group Name</th><th>Assigned Stable Config</th><th>Assigned Beta Config</th><th>Member Sensors</th><th style="text-align:right;padding-right:20px;">Actions</th></tr></thead>
+                    <tbody>${groupRows}</tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="group-modal" class="modal-overlay">
+        <div class="modal-box" style="max-width:620px;max-height:90vh;display:flex;flex-direction:column;">
+            <form id="group-form" onsubmit="handleGroupSubmit(event)" style="display:flex;flex-direction:column;max-height:90vh;">
+                <input type="hidden" id="group_id" value="">
+                <div class="card-header"><h3 id="group-modal-title" class="card-title">Create Sensor Group</h3><button type="button" onclick="closeGroupModal()" class="btn btn-ghost btn-sm" style="font-size:18px;">&times;</button></div>
+                <div class="card-content" style="overflow-y:auto;flex:1;">
+                    <div class="form-group"><label class="form-label" for="group_name">Group Name *</label><input type="text" id="group_name" required placeholder="e.g. Lab Bench Sensors" class="input"></div>
+                    <div class="form-group"><label class="form-label" for="group_description">Description (Optional)</label><input type="text" id="group_description" placeholder="e.g. Testing group" class="input"></div>
+                    <div class="grid-2col" style="gap:14px;">
+                        <div class="form-group"><label class="form-label" for="group_stable_config">Group Stable Config</label><select id="group_stable_config" class="input"><option value="">-- Use Global Stable --</option>${configOptionsStable}</select></div>
+                        <div class="form-group"><label class="form-label" for="group_beta_config">Group Beta Version</label><select id="group_beta_config" class="input"><option value="">-- Use Global Beta --</option>${configOptionsBeta}</select></div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            <label class="form-label" style="margin-bottom:0;">Select Registered Sensors</label>
+                            <input type="text" id="sensor-checklist-filter" placeholder="Filter sensors..." class="input" style="height:28px;width:170px;font-size:12px;">
+                        </div>
+                        <div id="group-sensor-checklist" style="border:1px solid var(--slate-200);border-radius:var(--radius-md);max-height:210px;overflow-y:auto;padding:8px;background:var(--slate-50);">${checklistHtml}</div>
+                    </div>
+                </div>
+                <div class="card-footer"><button type="button" onclick="closeGroupModal()" class="btn btn-secondary btn-sm">Cancel</button><button type="submit" id="group-save-btn" class="btn btn-primary btn-sm">Save Group</button></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    const GROUPS_DATA_MAP = ${JSON.stringify(groupsJsonMap)};
+    function filterSensorChecklist() {
+        const editingGroupId = document.getElementById('group_id').value || '';
+        const q = (document.getElementById('sensor-checklist-filter')?.value || '').toLowerCase().trim();
+        let visibleCount = 0;
+        document.querySelectorAll('.sensor-check-item').forEach(item => {
+            const itemGroupId = item.getAttribute('data-group-id') || '';
+            const did = item.getAttribute('data-device-id') || '';
+            const isEligible = !itemGroupId || (editingGroupId && itemGroupId === editingGroupId);
+            const show = isEligible && (!q || did.includes(q));
+            item.style.display = show ? 'flex' : 'none';
+            if (show) visibleCount++;
+        });
+        const emptyMsg = document.getElementById('no-available-sensors-msg');
+        if (emptyMsg) emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+    function openCreateGroupModal() {
+        document.getElementById('group_id').value = '';
+        document.getElementById('group_name').value = '';
+        document.getElementById('group_description').value = '';
+        document.getElementById('group_stable_config').value = '';
+        document.getElementById('group_beta_config').value = '';
+        if (document.getElementById('sensor-checklist-filter')) document.getElementById('sensor-checklist-filter').value = '';
+        document.getElementById('group-modal-title').textContent = 'Create Sensor Group';
+        document.getElementById('group-save-btn').textContent = 'Create Group';
+        document.querySelectorAll('.group-sensor-checkbox').forEach(cb => cb.checked = false);
+        filterSensorChecklist();
+        document.getElementById('group-modal').classList.add('active');
+    }
+    function openEditGroupModal(groupId) {
+        const grp = GROUPS_DATA_MAP[groupId];
+        if (!grp) return;
+        document.getElementById('group_id').value = grp.id;
+        document.getElementById('group_name').value = grp.name;
+        document.getElementById('group_description').value = grp.description || '';
+        document.getElementById('group_stable_config').value = grp.stable_config_id || '';
+        document.getElementById('group_beta_config').value = grp.beta_config_id || '';
+        if (document.getElementById('sensor-checklist-filter')) document.getElementById('sensor-checklist-filter').value = '';
+        document.getElementById('group-modal-title').textContent = 'Edit Sensor Group — ' + grp.name;
+        document.getElementById('group-save-btn').textContent = 'Update Group';
+        const memberSet = new Set(grp.member_pks || []);
+        document.querySelectorAll('.group-sensor-checkbox').forEach(cb => { cb.checked = memberSet.has(cb.value); });
+        filterSensorChecklist();
+        document.getElementById('group-modal').classList.add('active');
+    }
+    function closeGroupModal() { document.getElementById('group-modal').classList.remove('active'); }
+    document.getElementById('sensor-checklist-filter')?.addEventListener('input', filterSensorChecklist);
+    async function handleGroupSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('group_id').value;
+        const sensorIds = Array.from(document.querySelectorAll('.group-sensor-checkbox:checked')).map(cb => cb.value);
+        const payload = {
+            name: document.getElementById('group_name').value.trim(),
+            description: document.getElementById('group_description').value.trim(),
+            stableConfigId: document.getElementById('group_stable_config').value || null,
+            betaConfigId: document.getElementById('group_beta_config').value || null,
+            sensorIds
+        };
+        const url = id ? '/api/admin/groups/' + encodeURIComponent(id) + '/update' : '/api/admin/groups';
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const json = await res.json();
+        if (json.success) window.location.reload();
+        else alert(json.error || 'Failed to save group');
+    }
+    async function deleteGroup(groupId, name) {
+        if (!confirm('Delete group "' + name + '"?')) return;
+        const res = await fetch('/api/admin/groups/' + encodeURIComponent(groupId) + '/delete', { method: 'POST' });
+        const json = await res.json();
+        if (json.success) window.location.reload();
+    }
+    async function removeSensorFromGroup(groupId, devicePk, deviceId) {
+        if (!confirm('Remove ' + deviceId + ' from this group?')) return;
+        const res = await fetch('/api/admin/groups/' + encodeURIComponent(groupId) + '/sensors/' + encodeURIComponent(devicePk) + '/remove', { method: 'POST' });
+        const json = await res.json();
+        if (json.success) window.location.reload();
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        const editId = new URLSearchParams(window.location.search).get('edit');
+        if (editId && GROUPS_DATA_MAP[editId]) openEditGroupModal(editId);
+    });
+    </script>`;
+
+    return wrapInAdminLayout('Group Sensors', 'groups', admin, content);
+}
+
 // 4. Configuration Settings
 function renderFullConfigs(admin) {
     const activeStable = db.global_sensor_configurations.find(c => c.is_stable);
@@ -1658,10 +2027,41 @@ function renderFullConfigs(admin) {
         </div>
     ` : `<div style="padding: 12px 14px; background-color: var(--slate-50); border: 1px dashed var(--slate-300); border-radius: var(--radius-md); color: var(--slate-600); font-size: 12.5px;">No Beta configuration currently active. Any version in the pool can be activated at any time.</div>`;
 
+    const groups = db.sensor_groups || [];
+    const sensors = db.registered_devices || [];
+    const configs = db.global_sensor_configurations || [];
+    let groupDetailsRows = '';
+    if (groups.length === 0) {
+        groupDetailsRows = `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--slate-400);">No sensor groups configured yet. <a href="/admin/groups" style="color:var(--accent-600);font-weight:500;">Create one in Group Sensors &rarr;</a></td></tr>`;
+    } else {
+        groups.forEach(g => {
+            const sCfg = g.stable_config_id ? configs.find(c => c.id === g.stable_config_id) : null;
+            const bCfg = g.beta_config_id ? configs.find(c => c.id === g.beta_config_id) : null;
+            const members = (g.sensor_ids || []).map(sid => sensors.find(s => s.id === sid)).filter(Boolean);
+            const sHtml = sCfg ? `<span class="badge badge-success">Stable</span><div style="font-size:12px;color:var(--slate-700);margin-top:4px;">${escapeHtml(sCfg.original_file_name)}</div>` : `<span class="badge badge-neutral">Global Default</span>`;
+            const bHtml = bCfg ? `<span class="badge badge-accent font-mono">v${escapeHtml(bCfg.config_version)}</span><div style="font-size:12px;color:var(--slate-700);margin-top:4px;">${escapeHtml(bCfg.original_file_name)}</div>` : `<span class="badge badge-neutral">Global Default</span>`;
+            const mHtml = members.length === 0 ? `<span style="font-size:12px;color:var(--slate-400);">No sensors assigned</span>` : `<div style="display:flex;flex-wrap:wrap;gap:4px;">` + members.map(m => `<span class="badge ${m.status === 'ACTIVE' ? 'badge-success' : 'badge-neutral'} font-mono" style="font-size:11px;">${escapeHtml(m.device_id)}</span>`).join('') + `</div>`;
+            groupDetailsRows += `
+            <tr>
+                <td style="vertical-align:top;"><strong style="color:var(--slate-900);font-size:13.5px;">${escapeHtml(g.name)}</strong>${g.description ? `<div style="font-size:11.5px;color:var(--slate-500);margin-top:2px;">${escapeHtml(g.description)}</div>` : ''}</td>
+                <td style="vertical-align:top;">${sHtml}</td>
+                <td style="vertical-align:top;">${bHtml}</td>
+                <td style="vertical-align:top;max-width:280px;">${mHtml}</td>
+                <td style="text-align:right;padding-right:20px;vertical-align:top;white-space:nowrap;"><a href="/admin/groups?edit=${encodeURIComponent(g.id)}" class="btn btn-secondary btn-sm">Edit</a></td>
+            </tr>`;
+        });
+    }
+
     const content = `
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
         <p style="font-size: 13.5px; color: var(--slate-500); margin: 0;">Over-the-air global configuration distribution with dual Stable and Beta release channels</p>
-        <button onclick="openModal('upload-config-modal')" class="btn btn-primary btn-md">Upload New Configuration</button>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button onclick="openGroupsDetailsModal()" class="btn btn-secondary btn-md" style="display: inline-flex; align-items: center; gap: 6px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Groups Details
+            </button>
+            <button onclick="openModal('upload-config-modal')" class="btn btn-primary btn-md">Upload New Configuration</button>
+        </div>
     </div>
 
     <div class="grid-2col" style="margin-bottom: 24px;">
@@ -1684,6 +2084,23 @@ function renderFullConfigs(admin) {
                     <tbody>${rows}</tbody>
                 </table>
             </div>
+        </div>
+    </div>
+
+    <!-- Groups Details Modal -->
+    <div id="groups-details-modal" class="modal-overlay">
+        <div class="modal-box" style="max-width:860px;max-height:90vh;display:flex;flex-direction:column;">
+            <div class="card-header" style="background:var(--slate-50);">
+                <div><h3 class="card-title">Sensor Groups Configuration Details</h3><p class="card-desc">Overview of Beta, Stable, and assigned sensors per group</p></div>
+                <button type="button" onclick="closeGroupsDetailsModal()" class="btn btn-ghost btn-sm" style="font-size:18px;">&times;</button>
+            </div>
+            <div style="padding:0;overflow-y:auto;flex:1;">
+                <table class="data-table" style="margin:0;">
+                    <thead><tr><th>Group Name</th><th>Stable Version</th><th>Beta Version</th><th>Sensors</th><th style="text-align:right;padding-right:20px;">Action</th></tr></thead>
+                    <tbody>${groupDetailsRows}</tbody>
+                </table>
+            </div>
+            <div class="card-footer"><button type="button" onclick="closeGroupsDetailsModal()" class="btn btn-secondary btn-sm">Close</button></div>
         </div>
     </div>
 
@@ -1713,6 +2130,8 @@ function renderFullConfigs(admin) {
         </div>
     </div>
     <script>
+    function openGroupsDetailsModal() { document.getElementById('groups-details-modal').classList.add('active'); }
+    function closeGroupsDetailsModal() { document.getElementById('groups-details-modal').classList.remove('active'); }
     async function handleConfigUpload(e) {
         e.preventDefault();
         const res = await fetch('/api/admin/configuration', { method: 'POST' });
