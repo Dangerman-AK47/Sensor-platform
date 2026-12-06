@@ -10,6 +10,7 @@ use App\Services\StorageService;
 use App\Services\AuditService;
 use App\Services\SettingsService;
 use App\Services\GroupService;
+use App\Services\SensorStatusService;
 use App\Utils\View;
 
 class AdminViewController
@@ -156,6 +157,23 @@ class AdminViewController
             'activeNav' => 'history',
             'data' => $data,
             'status' => $status,
+            'search' => $search
+        ]);
+    }
+
+    public static function sensorStatus(): void
+    {
+        $admin = self::requireAuth();
+        $search = $_GET['search'] ?? null;
+        $page = max(1, (int)($_GET['page'] ?? 1));
+
+        $data = SensorStatusService::listGroupedSensorStatuses($search, $page, 20);
+
+        View::render('admin.sensor-status', [
+            'title' => 'Sensor Status',
+            'admin' => $admin,
+            'activeNav' => 'sensor_status',
+            'data' => $data,
             'search' => $search
         ]);
     }

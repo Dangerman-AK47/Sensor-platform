@@ -269,3 +269,19 @@ CREATE TABLE `fv_sensor_group_members` (
     CONSTRAINT `fk_group_member_group` FOREIGN KEY (`group_id`) REFERENCES `fv_sensor_groups` (`id`) ON DELETE CASCADE,
     CONSTRAINT `fk_group_member_device` FOREIGN KEY (`device_id_pk`) REFERENCES `fv_registered_devices` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 14. Sensor Status Messages
+CREATE TABLE `fv_sensor_status_messages` (
+    `id` VARCHAR(36) NOT NULL,
+    `registered_device_id` VARCHAR(36) NOT NULL,
+    `device_id` VARCHAR(100) NOT NULL,
+    `message` TEXT NOT NULL,
+    `level` VARCHAR(30) NOT NULL DEFAULT 'INFO',
+    `ip_address` VARCHAR(45) NULL,
+    `metadata` JSON NULL,
+    `reported_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_status_msg_device_id` (`device_id`),
+    KEY `idx_status_msg_reported_at` (`reported_at`),
+    CONSTRAINT `fk_status_msg_device` FOREIGN KEY (`registered_device_id`) REFERENCES `fv_registered_devices` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -203,6 +203,9 @@ if (($path === '/api/v1/sensors/code/download' || $path === '/api/v1/sensors/cod
 if ($path === '/api/v1/sensors/upload' && $method === 'POST') {
     SensorApiController::upload();
 }
+if ($path === '/api/v1/sensors/status' && $method === 'POST') {
+    SensorApiController::reportStatus();
+}
 
 // -------------------------------------------------------------
 // ADMIN API ROUTES (/api/admin/*)
@@ -255,6 +258,9 @@ if (preg_match('#^/api/admin/groups/([a-zA-Z0-9_\-]+)/delete$#', $path, $matches
 }
 if (preg_match('#^/api/admin/groups/([a-zA-Z0-9_\-]+)/sensors/([a-zA-Z0-9_\-]+)(?:/remove)?$#', $path, $matches) && ($method === 'DELETE' || $method === 'POST')) {
     AdminApiController::removeSensorFromGroup($matches[1], $matches[2]);
+}
+if ($path === '/api/admin/sensor-status' && $method === 'GET') {
+    AdminApiController::listSensorStatuses();
 }
 if ($path === '/api/admin/configuration' && $method === 'GET') {
     AdminApiController::listConfigurations();
@@ -374,6 +380,9 @@ if ($path === '/admin/logout') {
 }
 if ($path === '/admin/history' && $method === 'GET') {
     AdminViewController::history();
+}
+if ($path === '/admin/sensor-status' && $method === 'GET') {
+    AdminViewController::sensorStatus();
 }
 if ($path === '/admin/files' && $method === 'GET') {
     AdminViewController::files();

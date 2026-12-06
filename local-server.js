@@ -215,7 +215,8 @@ let db = {
             created_at: new Date(Date.now() - 7 * 86400000).toISOString()
         }
     ],
-    sensor_groups: []
+    sensor_groups: [],
+    sensor_status_messages: []
 };
 
 // Write sample configuration file to disk
@@ -528,6 +529,48 @@ const server = http.createServer(async (req, res) => {
         saveDb();
 
         return sendJson(res, { ok: true, deviceId: dev.device_id, sensorStatus: dev.status, timestamp: new Date().toISOString() });
+    }
+
+    if (pathname === '/api/v1/sensors/status' && method === 'POST') {
+        const dev = authenticateSensor(req);
+        if (!dev) return sendError(res, 'Unauthorized: Invalid Bearer token', 401);
+        if (dev.status !== 'ACTIVE') return sendError(res, 'Forbidden: Sensor is deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
+
+        const bodyBuf = await readBody(req);
+        let body = {};
+        try { body = JSON.parse(bodyBuf.toString() || '{}'); } catch (_) { return sendError(res, 'Invalid JSON payload', 400); }
+
+        const message = String(body.message ?? body.statusMessage ?? body.status_message ?? '').trim();
+        if (!message) return sendError(res, 'Status message cannot be empty.', 400);
+
+        const level = String(body.level || body.status || 'INFO').toUpperCase().substring(0, 30);
+        if (!db.sensor_status_messages) db.sensor_status_messages = [];
+
+        const rec = {
+            id: 'sts-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            registered_device_id: dev.id,
+            device_id: dev.device_id,
+            message,
+            level,
+            ip_address: req.socket.remoteAddress || '127.0.0.1',
+            metadata: body.metadata || null,
+            reported_at: new Date().toISOString()
+        };
+        db.sensor_status_messages.unshift(rec);
+        dev.last_seen_at = new Date().toISOString();
+        saveDb();
+
+        return sendJson(res, {
+            success: true,
+            message: 'Sensor status message recorded',
+            data: {
+                id: rec.id,
+                deviceId: dev.device_id,
+                message: rec.message,
+                level: rec.level,
+                reportedAt: rec.reported_at
+            }
+        }, 201);
     }
 
     if (pathname === '/api/v1/sensors/version-check' && method === 'POST') {
@@ -1254,6 +1297,13 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, { success: true, message: 'Sensor removed from group' });
     }
 
+    if (pathname === '/api/admin/sensor-status' && method === 'GET') {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+        const search = parsedUrl.searchParams.get('search') || '';
+        return sendJson(res, { success: true, data: getGroupedSensorStatuses(search) });
+    }
+
     // Dev test helper to reset credentials to initial defaults
     if (pathname === '/api/dev/reset-test-state' && method === 'POST') {
         if (db.admin_accounts && db.admin_accounts[0]) {
@@ -1374,6 +1424,14 @@ const server = http.createServer(async (req, res) => {
             const search = parsedUrl.searchParams.get('search') || '';
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
             res.end(renderFullHistory(admin, status, search));
+            return;
+        }
+
+        // 5b. Sensor Status
+        if (pathname === '/admin/sensor-status') {
+            const search = parsedUrl.searchParams.get('search') || '';
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(renderFullSensorStatus(admin, search));
             return;
         }
 
@@ -2379,6 +2437,211 @@ function renderFullHistory(admin, statusFilter, searchFilter) {
     `;
 
     return wrapInAdminLayout('Registration History', 'history', admin, content);
+}
+
+// 5b. Sensor Status (Grouped by Unique Sensor ID, matching Registration History)
+function getGroupedSensorStatuses(searchFilter) {
+    const devices = db.registered_devices || [];
+    const msgs = db.sensor_status_messages || [];
+    const deviceMap = new Map();
+
+    devices.forEach(d => {
+        if (!deviceMap.has(d.device_id)) {
+            deviceMap.set(d.device_id, {
+                device_id: d.device_id,
+                device_status: d.status || 'ACTIVE',
+                hardware_model: d.hardware_model || 'ESP32',
+                messages: []
+            });
+        }
+    });
+
+    msgs.forEach(m => {
+        if (!deviceMap.has(m.device_id)) {
+            deviceMap.set(m.device_id, {
+                device_id: m.device_id,
+                device_status: 'ACTIVE',
+                hardware_model: 'ESP32',
+                messages: []
+            });
+        }
+        deviceMap.get(m.device_id).messages.push(m);
+    });
+
+    let sensors = [];
+    deviceMap.forEach(entry => {
+        entry.messages.sort((a, b) => new Date(b.reported_at) - new Date(a.reported_at));
+        const latest = entry.messages[0] || null;
+        if (searchFilter) {
+            const q = searchFilter.toLowerCase();
+            const matchId = entry.device_id.toLowerCase().includes(q);
+            const matchMsg = entry.messages.some(m => (m.message || '').toLowerCase().includes(q));
+            if (!matchId && !matchMsg) return;
+        }
+        sensors.push({
+            device_id: entry.device_id,
+            device_status: entry.device_status,
+            hardware_model: entry.hardware_model,
+            total_messages: entry.messages.length,
+            latest_message: latest ? latest.message : null,
+            latest_level: latest ? latest.level : null,
+            latest_reported_at: latest ? latest.reported_at : null,
+            messages: entry.messages
+        });
+    });
+
+    sensors.sort((a, b) => {
+        if (a.latest_reported_at && b.latest_reported_at) {
+            return new Date(b.latest_reported_at) - new Date(a.latest_reported_at);
+        }
+        if (a.latest_reported_at) return -1;
+        if (b.latest_reported_at) return 1;
+        return a.device_id.localeCompare(b.device_id);
+    });
+
+    return { sensors, total: sensors.length };
+}
+
+function renderFullSensorStatus(admin, searchFilter) {
+    const data = getGroupedSensorStatuses(searchFilter);
+    const sensors = data.sensors;
+    const statusMap = {};
+    sensors.forEach(s => {
+        statusMap[s.device_id] = {
+            device_id: s.device_id,
+            device_status: s.device_status,
+            total_messages: s.total_messages,
+            messages: s.messages
+        };
+    });
+
+    let rows = '';
+    if (sensors.length === 0) {
+        rows = `<tr><td colspan="6" style="text-align: center; padding: 36px; color: var(--slate-400);">${searchFilter ? `No sensors matching "${escapeHtml(searchFilter)}"` : 'No sensors registered yet.'}</td></tr>`;
+    } else {
+        sensors.forEach(s => {
+            rows += `
+            <tr class="sensor-status-row" data-device-id="${escapeHtml(s.device_id.toLowerCase())}" data-message="${escapeHtml((s.latest_message || '').toLowerCase())}">
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 28px; height: 28px; border-radius: 6px; background: #eef3ff; display: flex; align-items: center; justify-content: center; color: #3563e9;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        </div>
+                        <strong class="font-mono" style="font-size: 13.5px; color: var(--slate-900);">${escapeHtml(s.device_id)}</strong>
+                    </div>
+                </td>
+                <td><span class="badge ${s.device_status === 'ACTIVE' ? 'badge-success' : 'badge-neutral'}">${escapeHtml(s.device_status)}</span></td>
+                <td><span class="badge badge-accent" style="font-weight: 600;">${s.total_messages} message${s.total_messages === 1 ? '' : 's'}</span></td>
+                <td style="font-size: 13px; color: var(--slate-700); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(s.latest_message || '')}">${s.latest_message ? escapeHtml(s.latest_message) : '<span style="color: var(--slate-400); font-style: italic;">No status messages reported yet</span>'}</td>
+                <td style="font-size: 12px; color: var(--slate-600); white-space: nowrap;">${s.latest_reported_at ? formatDate(s.latest_reported_at) : '—'}</td>
+                <td style="text-align: right; white-space: nowrap;">
+                    <button onclick="openStatusDetailsModal('${escapeHtml(s.device_id)}')" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 500;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        View Details
+                    </button>
+                </td>
+            </tr>`;
+        });
+    }
+
+    const content = `
+    <div class="card">
+        <div class="card-header" style="flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;">
+            <div>
+                <h3 class="card-title">Sensor Status Messages</h3>
+                <p class="card-desc">All registered sensor IDs and their reported status messages with full message history inspection</p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <form method="GET" action="/admin/sensor-status" style="display: flex; gap: 6px; align-items: center;">
+                    <div style="position: relative;">
+                        <input type="text" id="sensor-status-search-input" name="search" value="${escapeHtml(searchFilter || '')}" placeholder="Search sensor ID or message..." class="input" style="height: 34px; padding-left: 28px; width: 220px; font-size: 13px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 9px; top: 10px; color: var(--slate-400);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-sm" style="height: 34px;">Search</button>
+                    ${searchFilter ? '<a href="/admin/sensor-status" class="btn btn-ghost btn-sm" style="height: 34px;">Clear</a>' : ''}
+                </form>
+            </div>
+        </div>
+        <div class="card-content" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Sensor ID</th><th>Device State</th><th>Total Messages</th><th>Latest Status Message</th><th>Last Reported</th><th style="text-align: right;">Action</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="status-details-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: #ffffff; border-radius: var(--radius-lg); max-width: 840px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); overflow: hidden;">
+            <div style="padding: 18px 24px; border-bottom: 1px solid var(--slate-100); display: flex; align-items: center; justify-content: space-between; background: var(--slate-50);">
+                <div>
+                    <h3 id="modal-status-title" style="margin: 0; font-size: 17px; font-weight: 700; color: var(--slate-900);">Sensor Status History</h3>
+                    <p id="modal-status-subtitle" style="margin: 4px 0 0 0; font-size: 12.5px; color: var(--slate-500);">All status messages reported by this sensor</p>
+                </div>
+                <button onclick="closeStatusDetailsModal()" class="btn btn-ghost btn-sm" style="font-size: 18px; line-height: 1; padding: 4px 8px; color: var(--slate-400);">&times;</button>
+            </div>
+            <div style="padding: 0; overflow-y: auto; flex: 1;">
+                <table class="data-table" style="margin: 0;">
+                    <thead><tr><th>#</th><th>Level</th><th>Message</th><th>IP Address</th><th>Reported At</th></tr></thead>
+                    <tbody id="modal-status-tbody"></tbody>
+                </table>
+            </div>
+            <div style="padding: 14px 24px; border-top: 1px solid var(--slate-100); display: flex; justify-content: flex-end; background: var(--slate-50);">
+                <button onclick="closeStatusDetailsModal()" class="btn btn-secondary btn-sm">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const SENSOR_STATUS_MAP = ${JSON.stringify(statusMap)};
+    function escStatusHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function openStatusDetailsModal(deviceId) {
+        const sensor = SENSOR_STATUS_MAP[deviceId];
+        if (!sensor) return;
+        document.getElementById('modal-status-title').textContent = 'Sensor Status Messages — ' + sensor.device_id;
+        document.getElementById('modal-status-subtitle').textContent = 'Total ' + sensor.total_messages + ' status message(s) recorded for this sensor';
+        const tbody = document.getElementById('modal-status-tbody');
+        tbody.innerHTML = '';
+        if (!sensor.messages || sensor.messages.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 24px; color: var(--slate-400);">No status messages reported by this sensor yet.</td></tr>';
+        } else {
+            sensor.messages.forEach((msg, idx) => {
+                const num = sensor.messages.length - idx;
+                const lvl = (msg.level || 'INFO').toUpperCase();
+                let bClass = 'badge-accent';
+                if (lvl === 'OK' || lvl === 'SUCCESS') bClass = 'badge-success';
+                else if (lvl === 'WARN' || lvl === 'WARNING') bClass = 'badge-warning';
+                else if (lvl === 'ERROR' || lvl === 'CRITICAL' || lvl === 'FAIL') bClass = 'badge-danger';
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td><strong class=\"font-mono\" style=\"font-size: 12px; color: var(--slate-700);\">#' + num + '</strong></td>'
+                    + '<td><span class=\"badge ' + bClass + '\" style=\"font-size: 11px;\">' + escStatusHtml(lvl) + '</span></td>'
+                    + '<td style=\"font-size: 13px; color: var(--slate-800); max-width: 380px; white-space: normal; word-break: break-word;\">' + escStatusHtml(msg.message) + '</td>'
+                    + '<td class=\"font-mono\" style=\"font-size: 12px; color: var(--slate-500);\">' + escStatusHtml(msg.ip_address || '—') + '</td>'
+                    + '<td style=\"font-size: 12px; color: var(--slate-600); white-space: nowrap;\">' + formatDate(msg.reported_at) + '</td>';
+                tbody.appendChild(tr);
+            });
+        }
+        document.getElementById('status-details-modal').style.display = 'flex';
+    }
+    function closeStatusDetailsModal() { document.getElementById('status-details-modal').style.display = 'none'; }
+    document.getElementById('sensor-status-search-input')?.addEventListener('input', function(e) {
+        const term = e.target.value.toLowerCase().trim();
+        document.querySelectorAll('.sensor-status-row').forEach(r => {
+            const did = r.getAttribute('data-device-id') || '';
+            const msg = r.getAttribute('data-message') || '';
+            r.style.display = (!term || did.includes(term) || msg.includes(term)) ? '' : 'none';
+        });
+    });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeStatusDetailsModal(); });
+    document.getElementById('status-details-modal')?.addEventListener('click', function(e) { if (e.target === this) closeStatusDetailsModal(); });
+    </script>
+    `;
+
+    return wrapInAdminLayout('Sensor Status', 'sensor_status', admin, content);
 }
 
 // 6. Uploaded Files

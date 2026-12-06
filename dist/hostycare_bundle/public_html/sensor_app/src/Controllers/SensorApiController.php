@@ -9,6 +9,7 @@ use App\Services\ConfigService;
 use App\Services\CodeFileService;
 use App\Services\StorageService;
 use App\Services\AuditService;
+use App\Services\SensorStatusService;
 use App\Utils\Response;
 use App\Utils\DeviceIdValidator;
 use Exception;
@@ -236,5 +237,26 @@ class SensorApiController
         $result = CodeFileService::checkCodeVersion($device['device_id'], $reported ?: '0.0.0');
 
         Response::json($result);
+    }
+
+    public static function reportStatus(): void
+    {
+        $device = self::requireSensorAuth();
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($input)) {
+            Response::error('Invalid JSON payload', 400);
+        }
+
+        $message = (string)($input['message'] ?? $input['statusMessage'] ?? $input['status_message'] ?? '');
+        $level = (string)($input['level'] ?? $input['status'] ?? 'INFO');
+        $metadata = is_array($input['metadata'] ?? null) ? $input['metadata'] : null;
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+
+        try {
+            $recorded = SensorStatusService::recordStatusMessage($device, $message, $level, $metadata, $ip);
+            Response::success($recorded, 'Sensor status message recorded', 201);
+        } catch (Exception $e) {
+            Response::error($e->getMessage(), 400);
+        }
     }
 }

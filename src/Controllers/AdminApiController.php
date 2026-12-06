@@ -11,6 +11,7 @@ use App\Services\StorageService;
 use App\Services\AuditService;
 use App\Services\SettingsService;
 use App\Services\GroupService;
+use App\Services\SensorStatusService;
 use App\Utils\Response;
 use Exception;
 
@@ -482,5 +483,14 @@ class AdminApiController
         } catch (Exception $e) {
             Response::error($e->getMessage(), 400);
         }
+    }
+
+    public static function listSensorStatuses(): void
+    {
+        self::requireAdmin();
+        $search = $_GET['search'] ?? null;
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $data = SensorStatusService::listGroupedSensorStatuses($search, $page, 25);
+        Response::success($data);
     }
 }
