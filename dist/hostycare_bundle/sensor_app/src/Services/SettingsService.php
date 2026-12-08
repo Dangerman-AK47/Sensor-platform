@@ -143,4 +143,142 @@ class SettingsService
             'passwordUpdated' => !empty($newPassword)
         ];
     }
+
+    public static function ensurePlatformSettingsTable(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        try {
+            $db = Database::getConnection();
+            $db->exec("
+                CREATE TABLE IF NOT EXISTS `fv_platform_settings` (
+                    `setting_key` VARCHAR(64) NOT NULL,
+                    `setting_value` TEXT NOT NULL,
+                    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    PRIMARY KEY (`setting_key`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            ");
+
+            $ins = $db->prepare("INSERT IGNORE INTO `fv_platform_settings` (`setting_key`, `setting_value`) VALUES (:k, :v)");
+            $ins->execute(['k' => 'sensor_seq_enabled', 'v' => '0']);
+            $ins->execute(['k' => 'sensor_seq_next', 'v' => '1']);
+            $checked = true;
+        } catch (\Throwable $e) {
+            error_log("Failed to ensure fv_platform_settings table: " . $e->getMessage());
+        }
+    }
+
+    public static function getSequentialSettings(): array
+    {
+        self::ensurePlatformSettingsTable();
+        $db = Database::getConnection();
+        $stmt = $db->query("SELECT setting_key, setting_value FROM fv_platform_settings WHERE setting_key IN ('sensor_seq_enabled', 'sensor_seq_next')");
+        $rows = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $rows[$r['setting_key']] = $r['setting_value'];
+        }
+
+        $enabled = ($rows['sensor_seq_enabled'] ?? '0') === '1';
+        $next = max(1, (int)($rows['sensor_seq_next'] ?? 1));
+
+        return [
+            'enabled' => $enabled,
+            'nextNumber' => $next,
+            'formattedNext' => (string)$next
+        ];
+    }
+
+    public static function updateSequentialSettings(string $action, string $adminId): array
+    {
+        self::ensurePlatformSettingsTable();
+        $action = strtolower(trim($action));
+        if (!in_array($action, ['start', 'reset', 'stop'], true)) {
+            throw new RuntimeException("Invalid sequential action: {$action}");
+        }
+
+        $db = Database::getConnection();
+        $upsert = $db->prepare("
+            INSERT INTO fv_platform_settings (setting_key, setting_value)
+            VALUES (:k, :v)
+            ON DUPLICATE KEY UPDATE setting_value = :v2
+        ");
+
+        if ($action === 'start') {
+            $current = self::getSequentialSettings();
+            if ($current['nextNumber'] < 1) {
+                $upsert->execute(['k' => 'sensor_seq_next', 'v' => '1', 'v2' => '1']);
+            }
+            $upsert->execute(['k' => 'sensor_seq_enabled', 'v' => '1', 'v2' => '1']);
+            $msg = 'Sequential number series started.';
+        } elseif ($action === 'reset') {
+            $upsert->execute(['k' => 'sensor_seq_next', 'v' => '1', 'v2' => '1']);
+            $upsert->execute(['k' => 'sensor_seq_enabled', 'v' => '1', 'v2' => '1']);
+            $msg = 'Sequential number series reset to 1 and started.';
+        } else {
+            $upsert->execute(['k' => 'sensor_seq_enabled', 'v' => '0', 'v2' => '0']);
+            $msg = 'Sequential number series stopped. Registrations will not include sequential numbers.';
+        }
+
+        $state = self::getSequentialSettings();
+        AuditService::log($adminId, 'UPDATE_SEQUENTIAL_SETTINGS', 'PLATFORM_SETTINGS', 'sensor_seq', [
+            'action' => $action,
+            'enabled' => $state['enabled'],
+            'nextNumber' => $state['formattedNext']
+        ]);
+
+        return array_merge($state, ['message' => $msg]);
+    }
+
+    /**
+     * Atomically consumes the next 5-digit sequential number if enabled, or returns null if stopped.
+     */
+    public static function consumeNextSequentialNumber(): ?string
+    {
+        self::ensurePlatformSettingsTable();
+        $db = Database::getConnection();
+        $ownTx = !$db->inTransaction();
+        if ($ownTx) {
+            $db->beginTransaction();
+        }
+
+        try {
+            $stmt = $db->query("SELECT setting_key, setting_value FROM fv_platform_settings WHERE setting_key IN ('sensor_seq_enabled', 'sensor_seq_next') FOR UPDATE");
+            $rows = [];
+            foreach ($stmt->fetchAll() as $r) {
+                $rows[$r['setting_key']] = $r['setting_value'];
+            }
+
+            $enabled = ($rows['sensor_seq_enabled'] ?? '0') === '1';
+            if (!$enabled) {
+                if ($ownTx) {
+                    $db->commit();
+                }
+                return null;
+            }
+
+            $current = max(1, (int)($rows['sensor_seq_next'] ?? 1));
+            $nextVal = (string)($current + 1);
+
+            $upd = $db->prepare("
+                INSERT INTO fv_platform_settings (setting_key, setting_value)
+                VALUES ('sensor_seq_next', :v)
+                ON DUPLICATE KEY UPDATE setting_value = :v2
+            ");
+            $upd->execute(['v' => $nextVal, 'v2' => $nextVal]);
+
+            if ($ownTx) {
+                $db->commit();
+            }
+
+            return (string)$current;
+        } catch (\Throwable $e) {
+            if ($ownTx && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('consumeNextSequentialNumber failed: ' . $e->getMessage());
+            return null;
+        }
+    }
 }

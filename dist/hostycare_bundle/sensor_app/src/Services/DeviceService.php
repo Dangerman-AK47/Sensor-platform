@@ -382,18 +382,26 @@ class DeviceService
 
             $db->commit();
 
+            $seqNum = SettingsService::consumeNextSequentialNumber();
+
             AuditService::log('system', 'AUTO_APPROVE_DEVICE', 'DEVICE', $deviceId, [
                 'device_id' => $deviceId,
-                'requestId' => $requestId
+                'requestId' => $requestId,
+                'AutoNo' => $seqNum
             ], $ip);
 
-            return [
+            $responsePayload = [
                 'status' => 'AUTO_APPROVED',
                 'deviceId' => $deviceId,
                 'token' => $tokenData['rawToken'],
                 'requestId' => $requestId,
+                'DateTime' => date('Y-m-d\TH:i'),
                 'message' => 'Sensor automatically approved! Store your Bearer token securely.'
             ];
+            if ($seqNum !== null) {
+                $responsePayload['AutoNo'] = $seqNum;
+            }
+            return $responsePayload;
         } catch (\Exception $e) {
             $db->rollBack();
             throw $e;

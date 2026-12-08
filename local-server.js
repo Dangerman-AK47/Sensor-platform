@@ -216,7 +216,8 @@ let db = {
         }
     ],
     sensor_groups: [],
-    sensor_status_messages: []
+    sensor_status_messages: [],
+    sequential_settings: { enabled: false, nextNumber: 1 }
 };
 
 // Write sample configuration file to disk
@@ -348,6 +349,31 @@ function formatDate(isoStr) {
     } catch (e) {
         return isoStr;
     }
+}
+
+function formatCurrentTime() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function getSequentialState() {
+    if (!db.sequential_settings) db.sequential_settings = { enabled: false, nextNumber: 1 };
+    const next = Math.max(1, parseInt(db.sequential_settings.nextNumber, 10) || 1);
+    return {
+        enabled: Boolean(db.sequential_settings.enabled),
+        nextNumber: next,
+        formattedNext: String(next)
+    };
+}
+
+function consumeNextSequentialNumber() {
+    if (!db.sequential_settings) db.sequential_settings = { enabled: false, nextNumber: 1 };
+    if (!db.sequential_settings.enabled) return null;
+    const current = Math.max(1, parseInt(db.sequential_settings.nextNumber, 10) || 1);
+    db.sequential_settings.nextNumber = current + 1;
+    saveDb();
+    return String(current);
 }
 
 function escapeHtml(str) {
@@ -493,17 +519,23 @@ const server = http.createServer(async (req, res) => {
                 }
             });
 
-            logAudit('system', 'auto-approver', 'AUTO_APPROVE_DEVICE', 'DEVICE', deviceId, { device_id: deviceId }, req.socket.remoteAddress);
+            const seqNum = consumeNextSequentialNumber();
+            logAudit('system', 'auto-approver', 'AUTO_APPROVE_DEVICE', 'DEVICE', deviceId, { device_id: deviceId, AutoNo: seqNum }, req.socket.remoteAddress);
             saveDb();
 
-            return sendJson(res, {
+            const respPayload = {
                 success: true,
                 status: 'AUTO_APPROVED',
                 deviceId: deviceId,
                 token: rawToken,
                 requestId: reqId,
+                DateTime: formatCurrentTime(),
                 message: 'Sensor automatically approved! Store your Bearer token securely.'
-            }, 201);
+            };
+            if (seqNum !== null) {
+                respPayload.AutoNo = seqNum;
+            }
+            return sendJson(res, respPayload, 201);
         } catch (e) {
             return sendError(res, 'Invalid JSON payload', 400);
         }
@@ -1302,6 +1334,46 @@ const server = http.createServer(async (req, res) => {
         if (!admin) return sendError(res, 'Unauthorized', 401);
         const search = parsedUrl.searchParams.get('search') || '';
         return sendJson(res, { success: true, data: getGroupedSensorStatuses(search) });
+    }
+
+    if (pathname === '/api/admin/settings/sequential' && method === 'GET') {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+        return sendJson(res, { success: true, data: getSequentialState() });
+    }
+
+    if (pathname === '/api/admin/settings/sequential' && method === 'POST') {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+
+        const bodyBuf = await readBody(req);
+        const body = JSON.parse(bodyBuf.toString() || '{}');
+        const action = String(body.action || '').toLowerCase().trim();
+        if (!['start', 'reset', 'stop'].includes(action)) {
+            return sendError(res, `Invalid sequential action: ${action}`, 400);
+        }
+
+        if (!db.sequential_settings) db.sequential_settings = { enabled: false, nextNumber: 1 };
+        let message = '';
+        if (action === 'start') {
+            if (!db.sequential_settings.nextNumber || db.sequential_settings.nextNumber < 1) {
+                db.sequential_settings.nextNumber = 1;
+            }
+            db.sequential_settings.enabled = true;
+            message = 'Sequential number series started.';
+        } else if (action === 'reset') {
+            db.sequential_settings.nextNumber = 1;
+            db.sequential_settings.enabled = true;
+            message = 'Sequential number series reset to 1 and started.';
+        } else {
+            db.sequential_settings.enabled = false;
+            message = 'Sequential number series stopped. Registrations will not include sequential numbers.';
+        }
+
+        const state = getSequentialState();
+        logAudit(admin.id, admin.username, 'UPDATE_SEQUENTIAL_SETTINGS', 'PLATFORM_SETTINGS', 'sensor_seq', { action, ...state }, req.socket.remoteAddress);
+        saveDb();
+        return sendJson(res, { success: true, message, data: state });
     }
 
     // Dev test helper to reset credentials to initial defaults

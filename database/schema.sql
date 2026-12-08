@@ -285,3 +285,11 @@ CREATE TABLE `fv_sensor_status_messages` (
     KEY `idx_status_msg_reported_at` (`reported_at`),
     CONSTRAINT `fk_status_msg_device` FOREIGN KEY (`registered_device_id`) REFERENCES `fv_registered_devices` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. Platform Key-Value Settings (Sequential Number, etc.)
+CREATE TABLE `fv_platform_settings` (
+    `setting_key` VARCHAR(64) NOT NULL,
+    `setting_value` TEXT NOT NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

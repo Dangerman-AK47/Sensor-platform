@@ -133,6 +133,46 @@ declare(strict_types=1);
         </div>
     </div>
 
+    <!-- Card 3: Sensor Registration Sequential Number Series -->
+    <div class="card" style="margin-top: 24px;">
+        <div class="card-header" style="border-bottom: 1px solid var(--slate-100); padding-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; border-radius: 8px; background: #ecfdf3; display: flex; align-items: center; justify-content: center; color: #16a34a;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3L8 21"/><path d="M16 3l-2 18"/></svg>
+                </div>
+                <div>
+                    <h3 class="card-title" style="margin: 0; font-size: 16px;">Sensor Registration Sequential Number</h3>
+                    <p class="card-desc" style="margin: 0; font-size: 12.5px;">Controls <code>AutoNo</code> (1, 2, 3, ...) in <code>POST /api/v1/sensors/register</code> response</p>
+                </div>
+            </div>
+            <span id="seq-status-badge" class="badge badge-neutral">Loading...</span>
+        </div>
+
+        <div class="card-content" style="padding: 20px;">
+            <div id="seq-alert" style="display: none; padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 16px;"></div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+                <div>
+                    <div style="font-size: 12px; color: var(--slate-500); font-weight: 600; text-transform: uppercase;">Next Sequential Number</div>
+                    <div id="seq-next-value" class="font-mono" style="font-size: 26px; font-weight: 700; color: var(--slate-900); margin-top: 2px;">—</div>
+                    <div id="seq-hint-text" style="font-size: 12px; color: var(--slate-500); margin-top: 2px;">Each sensor registration increments this counter by 1 when running.</div>
+                </div>
+
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <button type="button" id="seq-start-btn" onclick="handleSequentialAction('start')" class="btn btn-success btn-md" style="background-color: #16a34a; color: #ffffff; padding: 0 18px;">
+                        Start
+                    </button>
+                    <button type="button" id="seq-reset-btn" onclick="handleSequentialAction('reset')" class="btn btn-secondary btn-md" style="padding: 0 18px;">
+                        Reset (1)
+                    </button>
+                    <button type="button" id="seq-stop-btn" onclick="handleSequentialAction('stop')" class="btn btn-danger btn-md" style="padding: 0 18px;">
+                        Stop
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Security Information Box -->
     <div style="margin-top: 24px; padding: 16px 20px; background: #ffffff; border: 1px solid var(--slate-200); border-radius: var(--radius-md); display: flex; align-items: flex-start; gap: 14px;">
         <span style="font-size: 20px;">💡</span>
@@ -250,4 +290,59 @@ function showAlert(el, type, msg) {
     }
     el.innerHTML = msg;
 }
+
+function renderSequentialState(data) {
+    const badge = document.getElementById('seq-status-badge');
+    const valEl = document.getElementById('seq-next-value');
+    const hintEl = document.getElementById('seq-hint-text');
+    if (!badge || !valEl) return;
+
+    if (data.enabled) {
+        badge.className = 'badge badge-success';
+        badge.textContent = 'Running';
+        valEl.textContent = data.formattedNext || '1';
+        valEl.style.color = 'var(--success-700, #15803d)';
+        hintEl.textContent = 'Next registered sensor will receive ' + (data.formattedNext || '1') + ' and increment by 1.';
+    } else {
+        badge.className = 'badge badge-neutral';
+        badge.textContent = 'Stopped';
+        valEl.textContent = 'Stopped';
+        valEl.style.color = 'var(--slate-400)';
+        hintEl.textContent = 'Sequential number will NOT be sent in registration responses. Current saved counter: ' + (data.formattedNext || '1') + '.';
+    }
+}
+
+async function loadSequentialSettings() {
+    try {
+        const res = await fetch('/api/admin/settings/sequential');
+        const json = await res.json();
+        if (json.success) {
+            renderSequentialState(json.data || json);
+        }
+    } catch (e) {}
+}
+
+async function handleSequentialAction(action) {
+    const alertBox = document.getElementById('seq-alert');
+    alertBox.style.display = 'none';
+    try {
+        const res = await fetch('/api/admin/settings/sequential', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action })
+        });
+        const json = await res.json();
+        if (res.ok && json.success) {
+            renderSequentialState(json.data || json);
+            showAlert(alertBox, 'success', json.message || 'Sequential settings updated!');
+            if (window.showToast) window.showToast(json.message || 'Updated!', 'success');
+        } else {
+            showAlert(alertBox, 'error', json.error || 'Failed to update sequential settings.');
+        }
+    } catch (err) {
+        showAlert(alertBox, 'error', 'Network error: ' + err.message);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadSequentialSettings);
 </script>

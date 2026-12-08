@@ -322,6 +322,12 @@ if ($path === '/api/admin/settings/admin-credentials' && $method === 'POST') {
 if ($path === '/api/admin/settings/user-credentials' && $method === 'POST') {
     AdminApiController::updateUserCredentials();
 }
+if ($path === '/api/admin/settings/sequential' && $method === 'GET') {
+    AdminApiController::getSequentialSettings();
+}
+if ($path === '/api/admin/settings/sequential' && $method === 'POST') {
+    AdminApiController::updateSequentialSettings();
+}
 
 // -------------------------------------------------------------
 // USER PORTAL AUTH ROUTES (/api/user/*)

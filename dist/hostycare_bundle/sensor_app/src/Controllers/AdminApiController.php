@@ -493,4 +493,24 @@ class AdminApiController
         $data = SensorStatusService::listGroupedSensorStatuses($search, $page, 25);
         Response::success($data);
     }
+
+    public static function getSequentialSettings(): void
+    {
+        self::requireAdmin();
+        Response::success(SettingsService::getSequentialSettings());
+    }
+
+    public static function updateSequentialSettings(): void
+    {
+        $admin = self::requireAdmin();
+        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+        $action = trim((string)($input['action'] ?? ''));
+
+        try {
+            $res = SettingsService::updateSequentialSettings($action, $admin['id']);
+            Response::success($res, $res['message'] ?? 'Sequential settings updated');
+        } catch (Exception $e) {
+            Response::error($e->getMessage(), 400);
+        }
+    }
 }
