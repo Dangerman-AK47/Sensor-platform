@@ -191,13 +191,13 @@ if ($path === '/api/v1/sensors/heartbeat' && $method === 'POST') {
 if ($path === '/api/v1/sensors/version-check' && $method === 'POST') {
     SensorApiController::versionCheck();
 }
-if ($path === '/api/v1/sensors/configuration/download' && $method === 'GET') {
+if ($path === '/api/v1/sensors/configuration/download' && ($method === 'GET' || $method === 'POST')) {
     SensorApiController::downloadConfiguration();
 }
 if ($path === '/api/v1/sensors/code/version-check' && $method === 'POST') {
     SensorApiController::codeVersionCheck();
 }
-if (($path === '/api/v1/sensors/code/download' || $path === '/api/v1/sensors/code-file/download') && $method === 'GET') {
+if (($path === '/api/v1/sensors/code/download' || $path === '/api/v1/sensors/code-file/download') && ($method === 'GET' || $method === 'POST')) {
     SensorApiController::downloadCodeFile();
 }
 if ($path === '/api/v1/sensors/upload' && $method === 'POST') {
@@ -261,6 +261,9 @@ if (preg_match('#^/api/admin/groups/([a-zA-Z0-9_\-]+)/sensors/([a-zA-Z0-9_\-]+)(
 }
 if ($path === '/api/admin/sensor-status' && $method === 'GET') {
     AdminApiController::listSensorStatuses();
+}
+if ($path === '/api/admin/heartbeats' && $method === 'GET') {
+    AdminApiController::listHeartbeats();
 }
 if ($path === '/api/admin/configuration' && $method === 'GET') {
     AdminApiController::listConfigurations();
@@ -389,6 +392,9 @@ if ($path === '/admin/history' && $method === 'GET') {
 }
 if ($path === '/admin/sensor-status' && $method === 'GET') {
     AdminViewController::sensorStatus();
+}
+if ($path === '/admin/heartbeats' && $method === 'GET') {
+    AdminViewController::heartbeats();
 }
 if ($path === '/admin/files' && $method === 'GET') {
     AdminViewController::files();

@@ -40,7 +40,7 @@ class SensorStatusService
         }
     }
 
-    public static function recordStatusMessage(array $device, string $message, string $level = 'INFO', ?array $metadata = null, ?string $ip = null): array
+    public static function recordStatusMessage(array $device, string $message, ?array $metadata = null, ?string $ip = null): array
     {
         self::ensureSchema();
         $message = trim($message);
@@ -48,24 +48,18 @@ class SensorStatusService
             throw new RuntimeException('Status message cannot be empty.');
         }
 
-        $level = strtoupper(trim($level ?: 'INFO'));
-        if (strlen($level) > 30) {
-            $level = substr($level, 0, 30);
-        }
-
         $db = Database::getConnection();
         $id = bin2hex(random_bytes(16));
         $stmt = $db->prepare('
             INSERT INTO fv_sensor_status_messages
-            (id, registered_device_id, device_id, message, level, ip_address, metadata, reported_at)
-            VALUES (:id, :dev_pk, :device_id, :msg, :lvl, :ip, :meta, NOW())
+            (id, registered_device_id, device_id, message, ip_address, metadata, reported_at)
+            VALUES (:id, :dev_pk, :device_id, :msg, :ip, :meta, NOW())
         ');
         $stmt->execute([
             'id' => $id,
             'dev_pk' => $device['id'],
             'device_id' => $device['device_id'],
             'msg' => $message,
-            'lvl' => $level,
             'ip' => $ip,
             'meta' => $metadata ? json_encode($metadata) : null
         ]);
@@ -78,7 +72,6 @@ class SensorStatusService
             'id' => $id,
             'deviceId' => $device['device_id'],
             'message' => $message,
-            'level' => $level,
             'reportedAt' => date('c')
         ];
     }

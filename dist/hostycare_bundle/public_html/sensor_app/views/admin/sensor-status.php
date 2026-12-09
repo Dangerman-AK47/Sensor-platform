@@ -160,7 +160,6 @@ foreach ($sensors as $s) {
                 <thead>
                     <tr>
                         <th>#</th>
-                        <th>Level</th>
                         <th>Message</th>
                         <th>IP Address</th>
                         <th>Reported At</th>
@@ -195,20 +194,13 @@ function openStatusDetailsModal(deviceId) {
     tbody.innerHTML = '';
 
     if (!sensor.messages || sensor.messages.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 24px; color: var(--slate-400);">No status messages reported by this sensor yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 24px; color: var(--slate-400);">No status messages reported by this sensor yet.</td></tr>';
     } else {
         sensor.messages.forEach((msg, idx) => {
             const num = sensor.messages.length - idx;
-            const lvl = (msg.level || 'INFO').toUpperCase();
-            let bClass = 'badge-accent';
-            if (lvl === 'OK' || lvl === 'SUCCESS') bClass = 'badge-success';
-            else if (lvl === 'WARN' || lvl === 'WARNING') bClass = 'badge-warning';
-            else if (lvl === 'ERROR' || lvl === 'CRITICAL' || lvl === 'FAIL') bClass = 'badge-danger';
-
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td><strong class="font-mono" style="font-size: 12px; color: var(--slate-700);">#${num}</strong></td>
-                <td><span class="badge ${bClass}" style="font-size: 11px;">${escStatusHtml(lvl)}</span></td>
                 <td style="font-size: 13px; color: var(--slate-800); max-width: 380px; white-space: normal; word-break: break-word;">${escStatusHtml(msg.message)}</td>
                 <td class="font-mono" style="font-size: 12px; color: var(--slate-500);">${escStatusHtml(msg.ip_address || '—')}</td>
                 <td style="font-size: 12px; color: var(--slate-600); white-space: nowrap;">${new Date(msg.reported_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>

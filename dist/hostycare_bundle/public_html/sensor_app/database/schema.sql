@@ -293,3 +293,16 @@ CREATE TABLE `fv_platform_settings` (
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`setting_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 16. Sensor Heartbeat Events
+CREATE TABLE `fv_sensor_heartbeat_events` (
+    `id` VARCHAR(36) NOT NULL,
+    `registered_device_id` VARCHAR(36) NOT NULL,
+    `device_id` VARCHAR(100) NOT NULL,
+    `ip_address` VARCHAR(45) NULL,
+    `received_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_hb_device_id` (`device_id`),
+    KEY `idx_hb_received_at` (`received_at`),
+    CONSTRAINT `fk_hb_device` FOREIGN KEY (`registered_device_id`) REFERENCES `fv_registered_devices` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

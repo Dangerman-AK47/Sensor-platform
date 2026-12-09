@@ -217,6 +217,7 @@ let db = {
     ],
     sensor_groups: [],
     sensor_status_messages: [],
+    heartbeat_events: [],
     sequential_settings: { enabled: false, nextNumber: 1 }
 };
 
@@ -294,18 +295,18 @@ function getAuthenticatedPortalUser(req) {
     return portalSessions.get(sid);
 }
 
-function authenticateSensor(req) {
+function authenticateSensor(req, deviceIdOverride) {
     const auth = req.headers['authorization'] || '';
     if (!auth.startsWith('Bearer ')) return null;
     const token = auth.substring(7).trim();
 
-    const deviceIdHeader = req.headers['x-sensor-id'] || req.headers['x-device-id'];
+    const deviceIdHint = deviceIdOverride || req.headers['x-sensor-id'] || req.headers['x-device-id'];
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
 
     let dev = null;
-    if (deviceIdHeader) {
+    if (deviceIdHint) {
         dev = db.registered_devices.find(d => 
-            d.device_id.toUpperCase() === deviceIdHeader.toUpperCase() &&
+            d.device_id.toUpperCase() === String(deviceIdHint).trim().toUpperCase() &&
             (d.token_hash === tokenHash || d.token_hash === token || d.token_hash?.includes(token))
         );
     }
@@ -542,40 +543,44 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/v1/sensors/heartbeat' && method === 'POST') {
-        const dev = authenticateSensor(req);
-        if (!dev) return sendError(res, 'Unauthorized: Invalid Bearer token', 401);
-        if (dev.status !== 'ACTIVE') return sendError(res, 'Forbidden: Sensor is deactivated', 403);
-
-        const bodyBuf = await readBody(req);
-        const body = JSON.parse(bodyBuf.toString() || '{}');
-        dev.last_seen_at = new Date().toISOString();
-        if (body.sensorVersion && body.sensorVersion !== '0.0.0') {
-            dev.sensor_version = body.sensorVersion;
-        }
-        if (body.firmwareVersion) {
-            dev.firmware_version = body.firmwareVersion;
-        }
-        if (body.hardwareModel) {
-            dev.hardware_model = body.hardwareModel;
-        }
-        saveDb();
-
-        return sendJson(res, { ok: true, deviceId: dev.device_id, sensorStatus: dev.status, timestamp: new Date().toISOString() });
-    }
-
-    if (pathname === '/api/v1/sensors/status' && method === 'POST') {
-        const dev = authenticateSensor(req);
-        if (!dev) return sendError(res, 'Unauthorized: Invalid Bearer token', 401);
-        if (dev.status !== 'ACTIVE') return sendError(res, 'Forbidden: Sensor is deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
-
         const bodyBuf = await readBody(req);
         let body = {};
         try { body = JSON.parse(bodyBuf.toString() || '{}'); } catch (_) { return sendError(res, 'Invalid JSON payload', 400); }
 
+        const deviceId = String(body.deviceId || '').trim().toUpperCase();
+        if (!deviceId) return sendError(res, 'Missing deviceId in JSON body', 400);
+
+        const dev = db.registered_devices.find(d => d.device_id.toUpperCase() === deviceId);
+        if (!dev) return sendError(res, 'Sensor device not found', 404);
+        if (dev.status !== 'ACTIVE') return sendError(res, 'Forbidden: Sensor is deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
+
+        if (!db.heartbeat_events) db.heartbeat_events = [];
+        const nowIso = new Date().toISOString();
+        db.heartbeat_events.unshift({
+            id: 'hb-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            registered_device_id: dev.id,
+            device_id: dev.device_id,
+            ip_address: req.socket.remoteAddress || '127.0.0.1',
+            received_at: nowIso
+        });
+        dev.last_seen_at = nowIso;
+        saveDb();
+
+        return sendJson(res, { success: true, data: { ok: true, deviceId: dev.device_id, sensorStatus: dev.status, serverTime: nowIso, timestamp: nowIso } });
+    }
+
+    if (pathname === '/api/v1/sensors/status' && method === 'POST') {
+        const bodyBuf = await readBody(req);
+        let body = {};
+        try { body = JSON.parse(bodyBuf.toString() || '{}'); } catch (_) { return sendError(res, 'Invalid JSON payload', 400); }
+
+        const dev = authenticateSensor(req, body.deviceId);
+        if (!dev) return sendError(res, 'Unauthorized: Invalid Bearer token', 401);
+        if (dev.status !== 'ACTIVE') return sendError(res, 'Forbidden: Sensor is deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
+
         const message = String(body.message ?? body.statusMessage ?? body.status_message ?? '').trim();
         if (!message) return sendError(res, 'Status message cannot be empty.', 400);
 
-        const level = String(body.level || body.status || 'INFO').toUpperCase().substring(0, 30);
         if (!db.sensor_status_messages) db.sensor_status_messages = [];
 
         const rec = {
@@ -583,7 +588,6 @@ const server = http.createServer(async (req, res) => {
             registered_device_id: dev.id,
             device_id: dev.device_id,
             message,
-            level,
             ip_address: req.socket.remoteAddress || '127.0.0.1',
             metadata: body.metadata || null,
             reported_at: new Date().toISOString()
@@ -599,19 +603,19 @@ const server = http.createServer(async (req, res) => {
                 id: rec.id,
                 deviceId: dev.device_id,
                 message: rec.message,
-                level: rec.level,
                 reportedAt: rec.reported_at
             }
         }, 201);
     }
 
     if (pathname === '/api/v1/sensors/version-check' && method === 'POST') {
-        const dev = authenticateSensor(req);
+        const bodyBuf = await readBody(req);
+        const body = JSON.parse(bodyBuf.toString() || '{}');
+
+        const dev = authenticateSensor(req, body.deviceId);
         if (!dev) return sendError(res, 'Unauthorized: Invalid Bearer token', 401);
         if (dev.status !== 'ACTIVE') return sendError(res, 'Sensor deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
 
-        const bodyBuf = await readBody(req);
-        const body = JSON.parse(bodyBuf.toString() || '{}');
         const currentVersion = body.currentVersion || body.currentConfigVersion || '1.0.0';
 
         if (currentVersion && currentVersion !== '0.0.0') {
@@ -645,16 +649,20 @@ const server = http.createServer(async (req, res) => {
         });
     }
 
-    if (pathname === '/api/v1/sensors/configuration/download' && method === 'GET') {
+    if (pathname === '/api/v1/sensors/configuration/download' && (method === 'GET' || method === 'POST')) {
         const tokenQuery = parsedUrl.searchParams.get('token');
         if (tokenQuery && !req.headers['authorization']) {
             req.headers['authorization'] = `Bearer ${tokenQuery}`;
         }
-        const dev = authenticateSensor(req);
+        const bodyBuf = await readBody(req);
+        let body = {};
+        try { body = JSON.parse(bodyBuf.toString() || '{}'); } catch (_) {}
+
+        const dev = authenticateSensor(req, body.deviceId || parsedUrl.searchParams.get('deviceId'));
         if (!dev) return sendError(res, 'Unauthorized', 401);
         if (dev.status !== 'ACTIVE') return sendError(res, 'Forbidden: Sensor is deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
 
-        const activeCfg = getActiveConfigForDevice(dev, parsedUrl.searchParams.get('channel'));
+        const activeCfg = getActiveConfigForDevice(dev, body.channel || parsedUrl.searchParams.get('channel'));
         if (!activeCfg) return sendError(res, 'No active configuration', 404);
 
         // Update sensor version in registered device immediately
@@ -684,12 +692,13 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/v1/sensors/code/version-check' && method === 'POST') {
-        const dev = authenticateSensor(req);
+        const bodyBuf = await readBody(req);
+        const body = JSON.parse(bodyBuf.toString() || '{}');
+
+        const dev = authenticateSensor(req, body.deviceId);
         if (!dev) return sendError(res, 'Unauthorized: Invalid Bearer token', 401);
         if (dev.status !== 'ACTIVE') return sendError(res, 'Sensor deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
 
-        const bodyBuf = await readBody(req);
-        const body = JSON.parse(bodyBuf.toString() || '{}');
         const currentCodeVersion = body.currentCodeVersion || body.currentVersion || '0.0.0';
 
         const activeCode = (db.global_sensor_code_files || []).find(c => c.status === 'ACTIVE') || {
@@ -709,12 +718,16 @@ const server = http.createServer(async (req, res) => {
         });
     }
 
-    if ((pathname === '/api/v1/sensors/code/download' || pathname === '/api/v1/sensors/code-file/download') && method === 'GET') {
+    if ((pathname === '/api/v1/sensors/code/download' || pathname === '/api/v1/sensors/code-file/download') && (method === 'GET' || method === 'POST')) {
         const tokenQuery = parsedUrl.searchParams.get('token');
         if (tokenQuery && !req.headers['authorization']) {
             req.headers['authorization'] = `Bearer ${tokenQuery}`;
         }
-        const dev = authenticateSensor(req);
+        const bodyBuf = await readBody(req);
+        let body = {};
+        try { body = JSON.parse(bodyBuf.toString() || '{}'); } catch (_) {}
+
+        const dev = authenticateSensor(req, body.deviceId || parsedUrl.searchParams.get('deviceId'));
         if (!dev) return sendError(res, 'Unauthorized', 401);
         if (dev.status !== 'ACTIVE') return sendError(res, 'Forbidden: Sensor is deactivated', 403, { result: 'SENSOR_DEACTIVATED' });
 
@@ -1336,6 +1349,13 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, { success: true, data: getGroupedSensorStatuses(search) });
     }
 
+    if (pathname === '/api/admin/heartbeats' && method === 'GET') {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+        const search = parsedUrl.searchParams.get('search') || '';
+        return sendJson(res, { success: true, data: getGroupedHeartbeats(search) });
+    }
+
     if (pathname === '/api/admin/settings/sequential' && method === 'GET') {
         const admin = getAuthenticatedAdmin(req);
         if (!admin) return sendError(res, 'Unauthorized', 401);
@@ -1504,6 +1524,14 @@ const server = http.createServer(async (req, res) => {
             const search = parsedUrl.searchParams.get('search') || '';
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
             res.end(renderFullSensorStatus(admin, search));
+            return;
+        }
+
+        // 5c. Heartbeats
+        if (pathname === '/admin/heartbeats') {
+            const search = parsedUrl.searchParams.get('search') || '';
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(renderFullHeartbeats(admin, search));
             return;
         }
 
@@ -2655,7 +2683,7 @@ function renderFullSensorStatus(admin, searchFilter) {
             </div>
             <div style="padding: 0; overflow-y: auto; flex: 1;">
                 <table class="data-table" style="margin: 0;">
-                    <thead><tr><th>#</th><th>Level</th><th>Message</th><th>IP Address</th><th>Reported At</th></tr></thead>
+                    <thead><tr><th>#</th><th>Message</th><th>IP Address</th><th>Reported At</th></tr></thead>
                     <tbody id="modal-status-tbody"></tbody>
                 </table>
             </div>
@@ -2679,18 +2707,12 @@ function renderFullSensorStatus(admin, searchFilter) {
         const tbody = document.getElementById('modal-status-tbody');
         tbody.innerHTML = '';
         if (!sensor.messages || sensor.messages.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 24px; color: var(--slate-400);">No status messages reported by this sensor yet.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 24px; color: var(--slate-400);">No status messages reported by this sensor yet.</td></tr>';
         } else {
             sensor.messages.forEach((msg, idx) => {
                 const num = sensor.messages.length - idx;
-                const lvl = (msg.level || 'INFO').toUpperCase();
-                let bClass = 'badge-accent';
-                if (lvl === 'OK' || lvl === 'SUCCESS') bClass = 'badge-success';
-                else if (lvl === 'WARN' || lvl === 'WARNING') bClass = 'badge-warning';
-                else if (lvl === 'ERROR' || lvl === 'CRITICAL' || lvl === 'FAIL') bClass = 'badge-danger';
                 const tr = document.createElement('tr');
                 tr.innerHTML = '<td><strong class=\"font-mono\" style=\"font-size: 12px; color: var(--slate-700);\">#' + num + '</strong></td>'
-                    + '<td><span class=\"badge ' + bClass + '\" style=\"font-size: 11px;\">' + escStatusHtml(lvl) + '</span></td>'
                     + '<td style=\"font-size: 13px; color: var(--slate-800); max-width: 380px; white-space: normal; word-break: break-word;\">' + escStatusHtml(msg.message) + '</td>'
                     + '<td class=\"font-mono\" style=\"font-size: 12px; color: var(--slate-500);\">' + escStatusHtml(msg.ip_address || '—') + '</td>'
                     + '<td style=\"font-size: 12px; color: var(--slate-600); white-space: nowrap;\">' + formatDate(msg.reported_at) + '</td>';
@@ -2714,6 +2736,206 @@ function renderFullSensorStatus(admin, searchFilter) {
     `;
 
     return wrapInAdminLayout('Sensor Status', 'sensor_status', admin, content);
+}
+
+// 5c. Heartbeats (Grouped by Unique Device ID, matching Registration History)
+function getGroupedHeartbeats(searchFilter) {
+    const devices = db.registered_devices || [];
+    const events = db.heartbeat_events || [];
+    const deviceMap = new Map();
+
+    devices.forEach(d => {
+        if (!deviceMap.has(d.device_id)) {
+            deviceMap.set(d.device_id, {
+                device_id: d.device_id,
+                device_status: d.status || 'ACTIVE',
+                hardware_model: d.hardware_model || 'ESP32',
+                sensor_version: d.sensor_version || '—',
+                firmware_version: d.firmware_version || '—',
+                registered_at: d.registered_at || null,
+                last_seen_at: d.last_seen_at || null,
+                events: []
+            });
+        }
+    });
+
+    events.forEach(ev => {
+        if (!deviceMap.has(ev.device_id)) {
+            deviceMap.set(ev.device_id, {
+                device_id: ev.device_id,
+                device_status: 'ACTIVE',
+                hardware_model: 'ESP32',
+                sensor_version: '—',
+                firmware_version: '—',
+                registered_at: null,
+                last_seen_at: ev.received_at,
+                events: []
+            });
+        }
+        deviceMap.get(ev.device_id).events.push(ev);
+    });
+
+    let sensors = [];
+    deviceMap.forEach(entry => {
+        entry.events.sort((a, b) => new Date(b.received_at) - new Date(a.received_at));
+        const latestTs = entry.events[0] ? entry.events[0].received_at : entry.last_seen_at;
+        if (searchFilter) {
+            const q = searchFilter.toLowerCase();
+            if (!entry.device_id.toLowerCase().includes(q) && !entry.device_status.toLowerCase().includes(q)) return;
+        }
+        sensors.push({
+            device_id: entry.device_id,
+            device_status: entry.device_status,
+            hardware_model: entry.hardware_model,
+            sensor_version: entry.sensor_version,
+            firmware_version: entry.firmware_version,
+            registered_at: entry.registered_at,
+            total_heartbeats: entry.events.length,
+            latest_heartbeat_at: latestTs,
+            events: entry.events
+        });
+    });
+
+    sensors.sort((a, b) => {
+        if (a.latest_heartbeat_at && b.latest_heartbeat_at) return new Date(b.latest_heartbeat_at) - new Date(a.latest_heartbeat_at);
+        if (a.latest_heartbeat_at) return -1;
+        if (b.latest_heartbeat_at) return 1;
+        return a.device_id.localeCompare(b.device_id);
+    });
+
+    return { sensors, total: sensors.length };
+}
+
+function renderFullHeartbeats(admin, searchFilter) {
+    const data = getGroupedHeartbeats(searchFilter);
+    const sensors = data.sensors;
+    const heartbeatMap = {};
+    sensors.forEach(s => { heartbeatMap[s.device_id] = s; });
+
+    let rows = '';
+    if (sensors.length === 0) {
+        rows = `<tr><td colspan="5" style="text-align: center; padding: 36px; color: var(--slate-400);">${searchFilter ? `No sensors matching "${escapeHtml(searchFilter)}"` : 'No registered sensors found.'}</td></tr>`;
+    } else {
+        sensors.forEach(s => {
+            rows += `
+            <tr class="heartbeat-row" data-device-id="${escapeHtml(s.device_id.toLowerCase())}">
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 28px; height: 28px; border-radius: 6px; background: #fef2f2; display: flex; align-items: center; justify-content: center; color: #dc2626;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                        </div>
+                        <strong class="font-mono" style="font-size: 13.5px; color: var(--slate-900);">${escapeHtml(s.device_id)}</strong>
+                    </div>
+                </td>
+                <td><span class="badge ${s.device_status === 'ACTIVE' ? 'badge-success' : 'badge-neutral'}">${escapeHtml(s.device_status)}</span></td>
+                <td><span class="badge badge-accent" style="font-weight: 600;">${s.total_heartbeats} heartbeat${s.total_heartbeats === 1 ? '' : 's'}</span></td>
+                <td style="font-size: 12.5px; color: var(--slate-600); white-space: nowrap;">${s.latest_heartbeat_at ? formatDate(s.latest_heartbeat_at) : 'Never'}</td>
+                <td style="text-align: right; white-space: nowrap;">
+                    <button onclick="openHeartbeatDetailsModal('${escapeHtml(s.device_id)}')" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 500;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        View Details
+                    </button>
+                </td>
+            </tr>`;
+        });
+    }
+
+    const content = `
+    <div class="card">
+        <div class="card-header" style="flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;">
+            <div>
+                <h3 class="card-title">Sensor Heartbeats</h3>
+                <p class="card-desc">Unique registered sensors, current status, latest heartbeat timestamp, and full heartbeat history</p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <form method="GET" action="/admin/heartbeats" style="display: flex; gap: 6px; align-items: center;">
+                    <div style="position: relative;">
+                        <input type="text" id="heartbeat-search-input" name="search" value="${escapeHtml(searchFilter || '')}" placeholder="Search device ID..." class="input" style="height: 34px; padding-left: 28px; width: 210px; font-size: 13px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 9px; top: 10px; color: var(--slate-400);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-sm" style="height: 34px;">Search</button>
+                    ${searchFilter ? '<a href="/admin/heartbeats" class="btn btn-ghost btn-sm" style="height: 34px;">Clear</a>' : ''}
+                </form>
+            </div>
+        </div>
+        <div class="card-content" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Device ID</th><th>Device Status</th><th>Total Heartbeats</th><th>Latest Heartbeat Timestamp</th><th style="text-align: right;">Action</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="heartbeat-details-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: #ffffff; border-radius: var(--radius-lg); max-width: 820px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); overflow: hidden;">
+            <div style="padding: 18px 24px; border-bottom: 1px solid var(--slate-100); display: flex; align-items: center; justify-content: space-between; background: var(--slate-50);">
+                <div>
+                    <h3 id="modal-hb-title" style="margin: 0; font-size: 17px; font-weight: 700; color: var(--slate-900);">Heartbeat Details</h3>
+                    <p id="modal-hb-subtitle" style="margin: 4px 0 0 0; font-size: 12.5px; color: var(--slate-500);">Recorded heartbeat pings and device metadata</p>
+                </div>
+                <button onclick="closeHeartbeatDetailsModal()" class="btn btn-ghost btn-sm" style="font-size: 18px; line-height: 1; padding: 4px 8px; color: var(--slate-400);">&times;</button>
+            </div>
+            <div id="modal-hb-meta" style="padding: 14px 24px; border-bottom: 1px solid var(--slate-100); background: #ffffff; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; font-size: 12.5px;"></div>
+            <div style="padding: 0; overflow-y: auto; flex: 1;">
+                <table class="data-table" style="margin: 0;">
+                    <thead><tr><th>Ping #</th><th>Heartbeat Timestamp</th><th>Client IP Address</th></tr></thead>
+                    <tbody id="modal-hb-tbody"></tbody>
+                </table>
+            </div>
+            <div style="padding: 14px 24px; border-top: 1px solid var(--slate-100); display: flex; justify-content: flex-end; background: var(--slate-50);">
+                <button onclick="closeHeartbeatDetailsModal()" class="btn btn-secondary btn-sm">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const HEARTBEAT_MAP = ${JSON.stringify(heartbeatMap)};
+    function escHbHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function openHeartbeatDetailsModal(deviceId) {
+        const sensor = HEARTBEAT_MAP[deviceId];
+        if (!sensor) return;
+        document.getElementById('modal-hb-title').textContent = 'Heartbeat History — ' + sensor.device_id;
+        document.getElementById('modal-hb-subtitle').textContent = 'Total ' + sensor.total_heartbeats + ' heartbeat event(s) recorded';
+        document.getElementById('modal-hb-meta').innerHTML =
+            '<div><div style=\"color: var(--slate-400); font-size: 11px; text-transform: uppercase;\">Device Status</div><strong style=\"color: var(--slate-900);\">' + escHbHtml(sensor.device_status) + '</strong></div>'
+            + '<div><div style=\"color: var(--slate-400); font-size: 11px; text-transform: uppercase;\">Hardware Model</div><strong style=\"color: var(--slate-900);\">' + escHbHtml(sensor.hardware_model || 'ESP32') + '</strong></div>'
+            + '<div><div style=\"color: var(--slate-400); font-size: 11px; text-transform: uppercase;\">Sensor / FW Version</div><strong class=\"font-mono\" style=\"color: var(--slate-900);\">' + escHbHtml(sensor.sensor_version) + ' / ' + escHbHtml(sensor.firmware_version) + '</strong></div>'
+            + '<div><div style=\"color: var(--slate-400); font-size: 11px; text-transform: uppercase;\">Latest Heartbeat</div><strong style=\"color: var(--slate-900);\">' + (sensor.latest_heartbeat_at ? formatDate(sensor.latest_heartbeat_at) : 'Never') + '</strong></div>';
+        const tbody = document.getElementById('modal-hb-tbody');
+        tbody.innerHTML = '';
+        if (!sensor.events || sensor.events.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 24px; color: var(--slate-400);">No heartbeat events recorded via POST /api/v1/sensors/heartbeat yet.</td></tr>';
+        } else {
+            sensor.events.forEach((ev, idx) => {
+                const num = sensor.events.length - idx;
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td><strong class=\"font-mono\" style=\"font-size: 12px; color: var(--slate-700);\">#' + num + '</strong></td>'
+                    + '<td style=\"font-size: 12.5px; color: var(--slate-700);\">' + formatDate(ev.received_at) + '</td>'
+                    + '<td class=\"font-mono\" style=\"font-size: 12px; color: var(--slate-500);\">' + escHbHtml(ev.ip_address || '—') + '</td>';
+                tbody.appendChild(tr);
+            });
+        }
+        document.getElementById('heartbeat-details-modal').style.display = 'flex';
+    }
+    function closeHeartbeatDetailsModal() { document.getElementById('heartbeat-details-modal').style.display = 'none'; }
+    document.getElementById('heartbeat-search-input')?.addEventListener('input', function(e) {
+        const term = e.target.value.toLowerCase().trim();
+        document.querySelectorAll('.heartbeat-row').forEach(r => {
+            const did = r.getAttribute('data-device-id') || '';
+            r.style.display = (!term || did.includes(term)) ? '' : 'none';
+        });
+    });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeHeartbeatDetailsModal(); });
+    document.getElementById('heartbeat-details-modal')?.addEventListener('click', function(e) { if (e.target === this) closeHeartbeatDetailsModal(); });
+    </script>
+    `;
+
+    return wrapInAdminLayout('Heartbeats', 'heartbeats', admin, content);
 }
 
 // 6. Uploaded Files

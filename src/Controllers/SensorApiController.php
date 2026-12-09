@@ -10,12 +10,32 @@ use App\Services\CodeFileService;
 use App\Services\StorageService;
 use App\Services\AuditService;
 use App\Services\SensorStatusService;
+use App\Services\HeartbeatService;
 use App\Utils\Response;
 use App\Utils\DeviceIdValidator;
 use Exception;
 
 class SensorApiController
 {
+    private static ?array $cachedJsonBody = null;
+
+    private static function getJsonBody(): ?array
+    {
+        if (self::$cachedJsonBody !== null) {
+            return self::$cachedJsonBody;
+        }
+        $raw = file_get_contents('php://input');
+        if ($raw === false || trim($raw) === '') {
+            return null;
+        }
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            self::$cachedJsonBody = $decoded;
+            return $decoded;
+        }
+        return null;
+    }
+
     private static function getAuthHeader(): ?string
     {
         return $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
@@ -26,7 +46,7 @@ class SensorApiController
         return $_SERVER['HTTP_X_SENSOR_ID'] ?? $_SERVER['HTTP_X_DEVICE_ID'] ?? null;
     }
 
-    private static function requireSensorAuth(): array
+    private static function requireSensorAuth(?array $input = null): array
     {
         $authHeader = self::getAuthHeader();
         // Fallback to query param for file download GET requests
@@ -34,8 +54,16 @@ class SensorApiController
             $authHeader = 'Bearer ' . trim($_GET['token']);
         }
 
-        $deviceIdHeader = self::getDeviceIdHeader() ?? ($_GET['deviceId'] ?? null);
-        $device = AuthService::authenticateSensor($authHeader, $deviceIdHeader);
+        // Priority: JSON body deviceId -> POST form deviceId -> query deviceId -> header fallback
+        $bodyDeviceId = null;
+        if (is_array($input) && !empty($input['deviceId'])) {
+            $bodyDeviceId = trim((string)$input['deviceId']);
+        } elseif (!empty($_POST['deviceId'])) {
+            $bodyDeviceId = trim((string)$_POST['deviceId']);
+        }
+
+        $deviceIdHint = $bodyDeviceId ?? ($_GET['deviceId'] ?? null) ?? self::getDeviceIdHeader();
+        $device = AuthService::authenticateSensor($authHeader, $deviceIdHint);
 
         if (!$device) {
             Response::error('Unauthorized: Invalid or missing sensor Bearer token', 401);
@@ -73,29 +101,43 @@ class SensorApiController
 
     public static function heartbeat(): void
     {
-        $device = self::requireSensorAuth();
-        $input = json_decode(file_get_contents('php://input'), true) ?: [];
+        $input = self::getJsonBody();
+        if (!is_array($input) || empty($input['deviceId'])) {
+            Response::error('Missing deviceId in JSON body', 400);
+        }
 
-        $sensorVersion = !empty($input['sensorVersion']) ? trim((string)$input['sensorVersion']) : null;
-        $firmwareVersion = !empty($input['firmwareVersion']) ? trim((string)$input['firmwareVersion']) : null;
-        $hardwareModel = !empty($input['hardwareModel']) ? trim((string)$input['hardwareModel']) : null;
-        $metadata = !empty($input['metadata']) && is_array($input['metadata']) ? json_encode($input['metadata']) : null;
+        $deviceId = DeviceIdValidator::normalize((string)$input['deviceId']);
+        if ($deviceId === null) {
+            Response::error('Invalid deviceId format', 400);
+        }
 
-        DeviceService::recordHeartbeat($device['id'], $sensorVersion, $firmwareVersion, $hardwareModel, $metadata);
+        $device = DeviceService::getDevice($deviceId);
+        if (!$device) {
+            Response::error('Sensor device not found', 404);
+        }
+
+        if ($device['status'] !== 'ACTIVE') {
+            Response::error('Forbidden: Sensor is deactivated', 403, [
+                'result' => 'SENSOR_DEACTIVATED'
+            ]);
+        }
+
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+        $recorded = HeartbeatService::recordHeartbeatEvent($device, $ip);
 
         Response::success([
             'ok' => true,
-            'deviceId' => $device['device_id'],
-            'sensorStatus' => $device['status'],
-            'serverTime' => date('c'),
-            'timestamp' => date('c')
+            'deviceId' => $recorded['deviceId'],
+            'sensorStatus' => $recorded['sensorStatus'],
+            'serverTime' => $recorded['timestamp'],
+            'timestamp' => $recorded['timestamp']
         ]);
     }
 
     public static function versionCheck(): void
     {
-        $device = self::requireSensorAuth();
-        $input = json_decode(file_get_contents('php://input'), true);
+        $input = self::getJsonBody();
+        $device = self::requireSensorAuth($input);
 
         if (!is_array($input) || (empty($input['currentVersion']) && empty($input['currentConfigVersion']))) {
             Response::error('Missing currentVersion in request body', 400);
@@ -114,8 +156,9 @@ class SensorApiController
 
     public static function downloadConfiguration(): void
     {
-        $device = self::requireSensorAuth();
-        $channel = $_GET['channel'] ?? null;
+        $input = self::getJsonBody();
+        $device = self::requireSensorAuth($input);
+        $channel = (!empty($input['channel']) ? trim((string)$input['channel']) : null) ?? ($_GET['channel'] ?? null);
         $activeConfig = ConfigService::getActiveConfigForDevice($device['id'], $channel);
 
         if (!$activeConfig) {
@@ -191,7 +234,8 @@ class SensorApiController
 
     public static function downloadCodeFile(): void
     {
-        $device = self::requireSensorAuth();
+        $input = self::getJsonBody();
+        $device = self::requireSensorAuth($input);
         $activeCode = CodeFileService::getActiveCodeFile();
 
         if (!$activeCode) {
@@ -230,8 +274,8 @@ class SensorApiController
 
     public static function codeVersionCheck(): void
     {
-        $device = self::requireSensorAuth();
-        $input = json_decode(file_get_contents('php://input'), true) ?: [];
+        $input = self::getJsonBody() ?: [];
+        $device = self::requireSensorAuth($input);
 
         $reported = trim((string)($input['currentVersion'] ?? $input['currentCodeVersion'] ?? ''));
         $result = CodeFileService::checkCodeVersion($device['device_id'], $reported ?: '0.0.0');
@@ -241,19 +285,18 @@ class SensorApiController
 
     public static function reportStatus(): void
     {
-        $device = self::requireSensorAuth();
-        $input = json_decode(file_get_contents('php://input'), true);
+        $input = self::getJsonBody();
+        $device = self::requireSensorAuth($input);
         if (!is_array($input)) {
             Response::error('Invalid JSON payload', 400);
         }
 
         $message = (string)($input['message'] ?? $input['statusMessage'] ?? $input['status_message'] ?? '');
-        $level = (string)($input['level'] ?? $input['status'] ?? 'INFO');
         $metadata = is_array($input['metadata'] ?? null) ? $input['metadata'] : null;
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 
         try {
-            $recorded = SensorStatusService::recordStatusMessage($device, $message, $level, $metadata, $ip);
+            $recorded = SensorStatusService::recordStatusMessage($device, $message, $metadata, $ip);
             Response::success($recorded, 'Sensor status message recorded', 201);
         } catch (Exception $e) {
             Response::error($e->getMessage(), 400);

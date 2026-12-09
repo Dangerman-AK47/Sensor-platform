@@ -12,6 +12,7 @@ use App\Services\AuditService;
 use App\Services\SettingsService;
 use App\Services\GroupService;
 use App\Services\SensorStatusService;
+use App\Services\HeartbeatService;
 use App\Utils\Response;
 use Exception;
 
@@ -498,6 +499,14 @@ class AdminApiController
     {
         self::requireAdmin();
         Response::success(SettingsService::getSequentialSettings());
+    }
+
+    public static function listHeartbeats(): void
+    {
+        self::requireAdmin();
+        $search = $_GET['search'] ?? null;
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        Response::success(HeartbeatService::listGroupedHeartbeats($search, $page, 25));
     }
 
     public static function updateSequentialSettings(): void
