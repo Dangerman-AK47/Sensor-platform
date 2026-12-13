@@ -331,6 +331,12 @@ if ($path === '/api/admin/settings/sequential' && $method === 'GET') {
 if ($path === '/api/admin/settings/sequential' && $method === 'POST') {
     AdminApiController::updateSequentialSettings();
 }
+if ($path === '/api/admin/settings/encryption' && $method === 'GET') {
+    AdminApiController::getEncryptionSetting();
+}
+if ($path === '/api/admin/settings/encryption' && $method === 'POST') {
+    AdminApiController::updateEncryptionSetting();
+}
 
 // -------------------------------------------------------------
 // USER PORTAL AUTH ROUTES (/api/user/*)

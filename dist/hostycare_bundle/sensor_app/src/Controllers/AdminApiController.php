@@ -522,4 +522,19 @@ class AdminApiController
             Response::error($e->getMessage(), 400);
         }
     }
+
+    public static function getEncryptionSetting(): void
+    {
+        self::requireAdmin();
+        Response::success(['enabled' => SettingsService::getEncryptionSetting()]);
+    }
+
+    public static function updateEncryptionSetting(): void
+    {
+        $admin = self::requireAdmin();
+        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+        $enabled = !empty($input['enabled']);
+        $res = SettingsService::setEncryptionSetting($enabled, $admin['id']);
+        Response::success($res, $res['message']);
+    }
 }

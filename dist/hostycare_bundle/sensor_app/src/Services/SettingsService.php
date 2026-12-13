@@ -164,6 +164,7 @@ class SettingsService
             $ins = $db->prepare("INSERT IGNORE INTO `fv_platform_settings` (`setting_key`, `setting_value`) VALUES (:k, :v)");
             $ins->execute(['k' => 'sensor_seq_enabled', 'v' => '0']);
             $ins->execute(['k' => 'sensor_seq_next', 'v' => '1']);
+            $ins->execute(['k' => 'sensor_encryption_enabled', 'v' => '0']);
             $checked = true;
         } catch (\Throwable $e) {
             error_log("Failed to ensure fv_platform_settings table: " . $e->getMessage());
@@ -280,5 +281,36 @@ class SettingsService
             error_log('consumeNextSequentialNumber failed: ' . $e->getMessage());
             return null;
         }
+    }
+
+    public static function getEncryptionSetting(): bool
+    {
+        self::ensurePlatformSettingsTable();
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT setting_value FROM fv_platform_settings WHERE setting_key = 'sensor_encryption_enabled' LIMIT 1");
+        $stmt->execute();
+        return ($stmt->fetchColumn() === '1');
+    }
+
+    public static function setEncryptionSetting(bool $enabled, string $adminId): array
+    {
+        self::ensurePlatformSettingsTable();
+        $db = Database::getConnection();
+        $val = $enabled ? '1' : '0';
+        $stmt = $db->prepare("
+            INSERT INTO fv_platform_settings (setting_key, setting_value)
+            VALUES ('sensor_encryption_enabled', :v)
+            ON DUPLICATE KEY UPDATE setting_value = :v2
+        ");
+        $stmt->execute(['v' => $val, 'v2' => $val]);
+
+        AuditService::log($adminId, 'TOGGLE_ENCRYPTION_SWITCH', 'PLATFORM_SETTINGS', 'sensor_encryption_enabled', [
+            'enabled' => $enabled
+        ]);
+
+        return [
+            'enabled' => $enabled,
+            'message' => $enabled ? 'Encryption Data switch turned ON' : 'Encryption Data switch turned OFF'
+        ];
     }
 }

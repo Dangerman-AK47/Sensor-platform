@@ -218,7 +218,8 @@ let db = {
     sensor_groups: [],
     sensor_status_messages: [],
     heartbeat_events: [],
-    sequential_settings: { enabled: false, nextNumber: 1 }
+    sequential_settings: { enabled: false, nextNumber: 1 },
+    encryption_enabled: false
 };
 
 // Write sample configuration file to disk
@@ -504,6 +505,8 @@ const server = http.createServer(async (req, res) => {
                 });
             }
 
+            const seqNum = consumeNextSequentialNumber();
+
             db.device_registration_requests.unshift({
                 id: reqId,
                 device_id: deviceId,
@@ -516,11 +519,11 @@ const server = http.createServer(async (req, res) => {
                     sensorVersion: body.sensorVersion || '1.0.0',
                     firmwareVersion: body.firmwareVersion || '2.1.0',
                     hardwareModel: body.hardwareModel || 'ESP32-S3',
+                    autoNo: seqNum,
                     metadata: body.metadata || {}
                 }
             });
 
-            const seqNum = consumeNextSequentialNumber();
             logAudit('system', 'auto-approver', 'AUTO_APPROVE_DEVICE', 'DEVICE', deviceId, { device_id: deviceId, AutoNo: seqNum }, req.socket.remoteAddress);
             saveDb();
 
@@ -1396,6 +1399,27 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, { success: true, message, data: state });
     }
 
+    if (pathname === '/api/admin/settings/encryption' && method === 'GET') {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+        return sendJson(res, { success: true, data: { enabled: Boolean(db.encryption_enabled) } });
+    }
+
+    if (pathname === '/api/admin/settings/encryption' && method === 'POST') {
+        const admin = getAuthenticatedAdmin(req);
+        if (!admin) return sendError(res, 'Unauthorized', 401);
+        const bodyBuf = await readBody(req);
+        const body = JSON.parse(bodyBuf.toString() || '{}');
+        db.encryption_enabled = Boolean(body.enabled);
+        logAudit(admin.id, admin.username, 'TOGGLE_ENCRYPTION_SWITCH', 'PLATFORM_SETTINGS', 'sensor_encryption_enabled', { enabled: db.encryption_enabled }, req.socket.remoteAddress);
+        saveDb();
+        return sendJson(res, {
+            success: true,
+            message: db.encryption_enabled ? 'Encryption Data switch turned ON' : 'Encryption Data switch turned OFF',
+            data: { enabled: db.encryption_enabled }
+        });
+    }
+
     // Dev test helper to reset credentials to initial defaults
     if (pathname === '/api/dev/reset-test-state' && method === 'POST') {
         if (db.admin_accounts && db.admin_accounts[0]) {
@@ -1786,23 +1810,35 @@ function renderFullSensors(admin, search, statusFilter) {
         });
     }
 
+    const encOn = Boolean(db.encryption_enabled);
     const content = `
+    <div id="page-enc-fx-overlay" class="page-enc-fx-overlay"></div>
     <div class="card">
         <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
             <div>
                 <h3 class="card-title">Registered Sensors</h3>
                 <p class="card-desc">Provisioned ESP32 devices communicating with the platform</p>
             </div>
-            <form method="GET" action="/admin/sensors" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                <input type="text" name="search" value="${search}" placeholder="Search by Device ID..." class="input" style="width: 220px;">
-                <select name="status" class="select" style="width: 130px;" onchange="this.form.submit()">
-                    <option value="" ${!statusFilter ? 'selected' : ''}>All Statuses</option>
-                    <option value="ACTIVE" ${statusFilter === 'ACTIVE' ? 'selected' : ''}>Active</option>
-                    <option value="DEACTIVE" ${statusFilter === 'DEACTIVE' ? 'selected' : ''}>Deactive</option>
-                </select>
-                <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
-                ${search || statusFilter ? '<a href="/admin/sensors" class="btn btn-ghost btn-sm">Reset</a>' : ''}
-            </form>
+            <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
+                <div id="enc-toggle-box" class="enc-toggle-box ${encOn ? 'is-on' : ''}">
+                    <span style="font-size: 12.5px; font-weight: 600; color: var(--slate-700);">Encryption Data:</span>
+                    <label class="enc-switch" title="Toggle Encryption Data ON / OFF">
+                        <input type="checkbox" id="encryption-data-switch" ${encOn ? 'checked' : ''} onchange="handleEncryptionToggle(this)">
+                        <span class="enc-slider"></span>
+                    </label>
+                    <span id="enc-status-label" class="badge ${encOn ? 'badge-success' : 'badge-neutral'}" style="min-width: 38px; text-align: center;">${encOn ? 'ON' : 'OFF'}</span>
+                </div>
+                <form method="GET" action="/admin/sensors" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <input type="text" name="search" value="${search}" placeholder="Search by Device ID..." class="input" style="width: 220px;">
+                    <select name="status" class="select" style="width: 130px;" onchange="this.form.submit()">
+                        <option value="" ${!statusFilter ? 'selected' : ''}>All Statuses</option>
+                        <option value="ACTIVE" ${statusFilter === 'ACTIVE' ? 'selected' : ''}>Active</option>
+                        <option value="DEACTIVE" ${statusFilter === 'DEACTIVE' ? 'selected' : ''}>Deactive</option>
+                    </select>
+                    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+                    ${search || statusFilter ? '<a href="/admin/sensors" class="btn btn-ghost btn-sm">Reset</a>' : ''}
+                </form>
+            </div>
         </div>
         <div class="card-content" style="padding: 0;">
             <div class="table-responsive">
@@ -1823,7 +1859,43 @@ function renderFullSensors(admin, search, statusFilter) {
                 </table>
             </div>
         </div>
-    </div>`;
+    </div>
+    <script>
+    function triggerFullPageEncryptionAnimation(isOn) {
+        const overlay = document.getElementById('page-enc-fx-overlay');
+        if (overlay) {
+            overlay.classList.remove('animate-on', 'animate-off');
+            void overlay.offsetWidth;
+            overlay.classList.add(isOn ? 'animate-on' : 'animate-off');
+        }
+        document.body.classList.remove('page-pulse-on', 'page-pulse-off');
+        void document.body.offsetWidth;
+        document.body.classList.add(isOn ? 'page-pulse-on' : 'page-pulse-off');
+        setTimeout(() => { document.body.classList.remove('page-pulse-on', 'page-pulse-off'); }, 850);
+    }
+    async function handleEncryptionToggle(checkbox) {
+        const enabled = checkbox.checked;
+        const box = document.getElementById('enc-toggle-box');
+        const label = document.getElementById('enc-status-label');
+        if (box) box.classList.toggle('is-on', enabled);
+        if (label) {
+            label.textContent = enabled ? 'ON' : 'OFF';
+            label.className = 'badge ' + (enabled ? 'badge-success' : 'badge-neutral');
+        }
+        triggerFullPageEncryptionAnimation(enabled);
+        try {
+            const res = await fetch('/api/admin/settings/encryption', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enabled })
+            });
+            const json = await res.json();
+            if (res.ok && json.success && window.showToast) {
+                window.showToast(enabled ? 'Encryption Data turned ON' : 'Encryption Data turned OFF', enabled ? 'success' : 'info');
+            }
+        } catch (e) {}
+    }
+    </script>`;
 
     return wrapInAdminLayout('Sensors List', 'sensors', admin, content);
 }
@@ -2371,7 +2443,7 @@ function renderFullHistory(admin, statusFilter, searchFilter) {
 
     let rows = '';
     if (sensors.length === 0) {
-        rows = `<tr><td colspan="7" style="text-align: center; padding: 36px; color: var(--slate-400);">${searchFilter ? `No sensors matching "${escapeHtml(searchFilter)}"` : 'No registration requests recorded.'}</td></tr>`;
+        rows = `<tr><td colspan="8" style="text-align: center; padding: 36px; color: var(--slate-400);">${searchFilter ? `No sensors matching "${escapeHtml(searchFilter)}"` : 'No registration requests recorded.'}</td></tr>`;
     } else {
         sensors.forEach(s => {
             const bClass = (s.latest_status === 'APPROVED' || s.latest_status === 'AUTO_APPROVED') ? 'badge-success' : s.latest_status === 'PENDING' ? 'badge-warning' : 'badge-danger';
@@ -2392,6 +2464,7 @@ function renderFullHistory(admin, statusFilter, searchFilter) {
                     </div>
                 </td>
                 <td><span class="badge badge-accent" style="font-weight: 600;">${s.total_attempts} attempt${s.total_attempts > 1 ? 's' : ''}</span></td>
+                <td>${(meta.autoNo !== null && meta.autoNo !== undefined && meta.autoNo !== '') ? `<span class="badge badge-neutral font-mono" style="font-weight: 600;">${escapeHtml(String(meta.autoNo))}</span>` : '<span style="font-size: 12px; color: var(--slate-400);">—</span>'}</td>
                 <td><span class="badge ${bClass}">${s.latest_status}</span></td>
                 <td style="font-size: 12px; color: var(--slate-600); white-space: nowrap;">${formatDate(s.latest_submitted_at)}</td>
                 <td style="font-size: 12px; color: var(--slate-500);">${escapeHtml(infoStr)}</td>
@@ -2449,6 +2522,7 @@ function renderFullHistory(admin, statusFilter, searchFilter) {
                         <tr>
                             <th>Sensor Name (Device ID)</th>
                             <th>Total Registrations</th>
+                            <th>Auto No</th>
                             <th>Latest Status</th>
                             <th>Latest Submission</th>
                             <th>Requester Info</th>
@@ -2474,7 +2548,7 @@ function renderFullHistory(admin, statusFilter, searchFilter) {
             </div>
             <div style="padding: 0; overflow-y: auto; flex: 1;">
                 <table class="data-table" style="margin: 0;">
-                    <thead><tr><th>Attempt #</th><th>Status</th><th>Submitted At</th><th>Requester IP / Model</th><th>Reviewed By</th><th>Reason / Notes</th><th style="text-align: right;">Action</th></tr></thead>
+                    <thead><tr><th>Attempt #</th><th>Auto No</th><th>Status</th><th>Submitted At</th><th>Requester IP / Model</th><th>Reviewed By</th><th>Reason / Notes</th><th style="text-align: right;">Action</th></tr></thead>
                     <tbody id="modal-attempts-tbody"></tbody>
                 </table>
             </div>
@@ -2494,7 +2568,7 @@ function renderFullHistory(admin, statusFilter, searchFilter) {
         const tbody = document.getElementById('modal-attempts-tbody');
         tbody.innerHTML = '';
         if (!sensor.attempts || sensor.attempts.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--slate-400);">No attempt records available.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--slate-400);">No attempt records available.</td></tr>';
         } else {
             sensor.attempts.forEach((att, idx) => {
                 const attemptNum = sensor.attempts.length - idx;
@@ -2503,12 +2577,16 @@ function renderFullHistory(admin, statusFilter, searchFilter) {
                 const ip = meta.ip || '—';
                 const hw = meta.hardwareModel || 'ESP32';
                 const fw = meta.firmwareVersion ? (' (FW: ' + meta.firmwareVersion + ')') : '';
+                const autoNoBadge = (meta.autoNo !== null && meta.autoNo !== undefined && meta.autoNo !== '')
+                    ? '<span class=\"badge badge-neutral font-mono\" style=\"font-size: 11px;\">' + escapeHtml(String(meta.autoNo)) + '</span>'
+                    : '<span style=\"color: var(--slate-400);\">—</span>';
                 const reviewStr = att.reviewed_at ? ('admin &bull; ' + formatDate(att.reviewed_at)) : (att.status === 'PENDING' ? '<span style="color:var(--warning-600)">Pending</span>' : '<span style="color:var(--slate-400)">Auto-Approved</span>');
                 const actionCell = att.status === 'PENDING'
                     ? '<button onclick="approveRegistration(\\'' + att.id + '\\')" class="btn btn-primary btn-sm" style="padding: 2px 8px; font-size: 11px;">Approve</button> <button onclick="rejectRegistration(\\'' + att.id + '\\')" class="btn btn-ghost btn-sm" style="padding: 2px 8px; font-size: 11px; color: var(--danger-500);">Reject</button>'
                     : '<span style="font-size: 11.5px; color: var(--slate-400);">Archived</span>';
                 const tr = document.createElement('tr');
                 tr.innerHTML = '<td><strong class=\"font-mono\" style=\"font-size: 12px; color: var(--slate-700);\">#' + attemptNum + '</strong></td>'
+                    + '<td>' + autoNoBadge + '</td>'
                     + '<td><span class=\"badge ' + badgeClass + '\" style=\"font-size: 11px;\">' + att.status + '</span></td>'
                     + '<td style=\"font-size: 12px; color: var(--slate-600); white-space: nowrap;\">' + formatDate(att.submitted_at) + '</td>'
                     + '<td style=\"font-size: 12px; color: var(--slate-600);\">' + ip + ' | ' + hw + fw + '</td>'

@@ -64,7 +64,8 @@ class AdminViewController
             'activeNav' => 'sensors',
             'data' => $data,
             'search' => $search,
-            'status' => $status
+            'status' => $status,
+            'encryptionEnabled' => SettingsService::getEncryptionSetting()
         ]);
     }
 

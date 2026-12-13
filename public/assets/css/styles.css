@@ -699,3 +699,115 @@ code, pre, .font-mono {
   border-color: var(--accent-500);
   background-color: var(--accent-50);
 }
+
+/* Encryption Data Toggle Switch */
+.enc-toggle-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--slate-200);
+  background: var(--slate-50);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.enc-toggle-box.is-on {
+  background: var(--success-50);
+  border-color: #86efac;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+}
+
+.enc-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.enc-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.enc-slider {
+  position: absolute;
+  inset: 0;
+  background-color: var(--slate-300);
+  border-radius: 9999px;
+  transition: background-color 0.25s ease;
+}
+
+.enc-slider::before {
+  content: "";
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.enc-switch input:checked + .enc-slider {
+  background-color: var(--success-500);
+}
+
+.enc-switch input:checked + .enc-slider::before {
+  transform: translateX(20px);
+}
+
+/* Full-Page Toggle Animation Overlay */
+.page-enc-fx-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99999;
+  opacity: 0;
+}
+
+.page-enc-fx-overlay.animate-on {
+  background: radial-gradient(circle at 50% 35%, rgba(22, 163, 74, 0.28) 0%, rgba(53, 99, 233, 0.16) 45%, rgba(255, 255, 255, 0) 80%);
+  animation: fullPageEncOn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.page-enc-fx-overlay.animate-off {
+  background: radial-gradient(circle at 50% 35%, rgba(100, 116, 139, 0.28) 0%, rgba(217, 119, 6, 0.14) 45%, rgba(255, 255, 255, 0) 80%);
+  animation: fullPageEncOff 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+body.page-pulse-on .main-wrapper {
+  animation: pageShellPulseOn 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.page-pulse-off .main-wrapper {
+  animation: pageShellPulseOff 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fullPageEncOn {
+  0%   { opacity: 0; transform: scale(0.82); }
+  30%  { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+
+@keyframes fullPageEncOff {
+  0%   { opacity: 0; transform: scale(1.14); }
+  30%  { opacity: 1; transform: scale(0.99); }
+  100% { opacity: 0; transform: scale(0.86); }
+}
+
+@keyframes pageShellPulseOn {
+  0%   { transform: scale(1); filter: brightness(1); }
+  35%  { transform: scale(0.992); filter: brightness(1.04); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes pageShellPulseOff {
+  0%   { transform: scale(1); filter: saturate(1); }
+  35%  { transform: scale(0.992); filter: saturate(0.75); }
+  100% { transform: scale(1); filter: saturate(1); }
+}

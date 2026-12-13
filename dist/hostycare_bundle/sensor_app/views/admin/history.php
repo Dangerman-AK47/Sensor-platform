@@ -65,6 +65,7 @@ foreach ($sensors as $s) {
                     <tr>
                         <th>Sensor Name (Device ID)</th>
                         <th>Total Registrations</th>
+                        <th>Auto No</th>
                         <th>Latest Status</th>
                         <th>Latest Submission</th>
                         <th>Requester Info</th>
@@ -75,7 +76,7 @@ foreach ($sensors as $s) {
                 <tbody>
                     <?php if (empty($sensors)): ?>
                         <tr>
-                            <td colspan="7" style="text-align: center; padding: 36px; color: var(--slate-400);">
+                            <td colspan="8" style="text-align: center; padding: 36px; color: var(--slate-400);">
                                 <?= !empty($search) ? 'No sensors matching "' . htmlspecialchars($search) . '"' : 'No registration requests recorded.' ?>
                             </td>
                         </tr>
@@ -96,6 +97,14 @@ foreach ($sensors as $s) {
                                     <span class="badge badge-accent" style="font-weight: 600;">
                                         <?= $sensor['total_attempts'] ?> attempt<?= $sensor['total_attempts'] > 1 ? 's' : '' ?>
                                     </span>
+                                </td>
+                                <td>
+                                    <?php $autoNo = ($sensor['latest_metadata']['autoNo'] ?? null); ?>
+                                    <?php if ($autoNo !== null && $autoNo !== ''): ?>
+                                        <span class="badge badge-neutral font-mono" style="font-weight: 600;"><?= htmlspecialchars((string)$autoNo) ?></span>
+                                    <?php else: ?>
+                                        <span style="font-size: 12px; color: var(--slate-400);">—</span>
+                                    <?php endif; ?>
                                 </td>
                                 <td>
                                     <?php
@@ -191,6 +200,7 @@ foreach ($sensors as $s) {
                 <thead>
                     <tr>
                         <th>Attempt #</th>
+                        <th>Auto No</th>
                         <th>Status</th>
                         <th>Submitted At</th>
                         <th>Requester IP / Model</th>
@@ -226,7 +236,7 @@ function openHistoryDetailsModal(deviceId) {
     tbody.innerHTML = '';
 
     if (!sensor.attempts || sensor.attempts.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--slate-400);">No attempt records available.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--slate-400);">No attempt records available.</td></tr>';
     } else {
         sensor.attempts.forEach((att, idx) => {
             const attemptNum = sensor.attempts.length - idx;
@@ -245,6 +255,9 @@ function openHistoryDetailsModal(deviceId) {
             const ip = meta.ip || '—';
             const hw = meta.hardwareModel || 'ESP32';
             const fw = meta.firmwareVersion ? (' (FW: ' + meta.firmwareVersion + ')') : '';
+            const autoNoBadge = (meta.autoNo !== null && meta.autoNo !== undefined && meta.autoNo !== '')
+                ? `<span class="badge badge-neutral font-mono" style="font-size: 11px;">${meta.autoNo}</span>`
+                : '<span style="color: var(--slate-400);">—</span>';
 
             const reviewStr = att.reviewed_at 
                 ? (att.reviewer_username || 'admin') + ' • ' + new Date(att.reviewed_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -258,6 +271,7 @@ function openHistoryDetailsModal(deviceId) {
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td><strong class="font-mono" style="font-size: 12px; color: var(--slate-700);">#${attemptNum}</strong></td>
+                <td>${autoNoBadge}</td>
                 <td><span class="badge ${badgeClass}" style="font-size: 11px;">${att.status}</span></td>
                 <td style="font-size: 12px; color: var(--slate-600); white-space: nowrap;">${new Date(att.submitted_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
                 <td style="font-size: 12px; color: var(--slate-600);">${ip} | ${hw}${fw}</td>

@@ -13,6 +13,160 @@
   ],
   "registered_devices": [
     {
+      "id": "dev-1797144296147-buzt",
+      "device_id": "HIST-AUTONO-01",
+      "status": "ACTIVE",
+      "registered_at": "2026-12-13T06:44:56.147Z",
+      "token_hash": "0227e64dc366a26c7a58aa0bf5cc9d57f216cb2026d8c70541cf0436c5cd3dc2",
+      "sensor_version": "1.0.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-13T06:44:56.150Z"
+    },
+    {
+      "id": "dev-1796835627135-vujj",
+      "device_id": "STATUS-NO-LVL",
+      "status": "ACTIVE",
+      "registered_at": "2026-12-09T17:00:27.135Z",
+      "token_hash": "656b2d69fd5939fc050bfb30df84d16fb49f3f1a5ee61b9dcdcacad23ebbcfab",
+      "sensor_version": "1.0.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-09T17:00:27.147Z"
+    },
+    {
+      "id": "dev-1796834603050-qi2n",
+      "device_id": "HB-TEST-01",
+      "status": "DEACTIVE",
+      "registered_at": "2026-12-09T16:43:23.050Z",
+      "token_hash": "415b4084ce4c4a59e3e52ac305384feb38d74983cceee787d9e7d7986d010597",
+      "sensor_version": "1.0.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-09T16:43:23.071Z"
+    },
+    {
+      "id": "dev-1796665895488-8hts",
+      "device_id": "TEST-AUTO-02",
+      "status": "ACTIVE",
+      "registered_at": "2026-12-07T17:51:35.488Z",
+      "token_hash": "bfd5ef1c27bef0b73c0132af55cba46bb6dd454ff1f4d6840941d4616114fb93",
+      "sensor_version": "1.0.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-07T17:51:35.488Z"
+    },
+    {
+      "id": "dev-1796665784392-7bau",
+      "device_id": "TEST-AUTO-01",
+      "status": "ACTIVE",
+      "registered_at": "2026-12-07T17:49:44.392Z",
+      "token_hash": "269dc9d7abb54b9ac65196c5ab160125f8143ad89632bec078de3b0199c27bd9",
+      "sensor_version": "1.0.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-07T17:51:35.486Z"
+    },
+    {
+      "id": "dev-1796661536282-c1fy",
+      "device_id": "SEQ-TEST-03",
+      "status": "ACTIVE",
+      "registered_at": "2026-12-07T16:38:56.282Z",
+      "token_hash": "0207ffa4dd3dbb4c4341516b61ce033bd51eedbcd7572fbd8b70c5fd2e6d5782",
+      "sensor_version": "1.0.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-07T16:38:56.282Z"
+    },
+    {
+      "id": "dev-1796661536276-rwer",
+      "device_id": "SEQ-TEST-02",
+      "status": "ACTIVE",
+      "registered_at": "2026-12-07T16:38:56.276Z",
+      "token_hash": "f5c155c89f349d262fcdbd6b176c1a2bec1d3784b1f6853df8b172e791c1cc0a",
+      "sensor_version": "1.0.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-07T16:38:56.276Z"
+    },
+    {
+      "id": "dev-1796661536264-980c",
+      "device_id": "SEQ-TEST-01",
+      "status": "ACTIVE",
+      "registered_at": "2026-12-07T16:38:56.264Z",
+      "token_hash": "1f0f6fd6ac84a753f168de583bb95112f7212db6e37c7a85e9b753deea44b93c",
+      "sensor_version": "1.0.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-07T16:38:56.271Z"
+    },
+    {
+      "id": "dev-1796490344664-nz3t",
+      "device_id": "STATUS-SENS-01",
+      "status": "ACTIVE",
+      "registered_at": "2026-12-05T17:05:44.664Z",
+      "token_hash": "2712e7bfece8b000acec4bdc29c672f1e0553d4ba470bec2ae7b50d31e32c49c",
+      "sensor_version": "1.0.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-05T17:05:44.676Z"
+    },
+    {
+      "id": "dev-1796276214248-h0kr",
+      "device_id": "UNGROUPED-01",
+      "status": "ACTIVE",
+      "registered_at": "2026-12-03T05:36:54.248Z",
+      "token_hash": "2f653a48d78b9d0d62252b74a17a68681a465a22d19446bb2d607f8ba9a838ac",
+      "sensor_version": "0.9.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-03T05:36:54.278Z"
+    },
+    {
+      "id": "dev-1796276214245-bq3g",
+      "device_id": "DEACT-TEST-01",
+      "status": "ACTIVE",
+      "registered_at": "2026-12-03T05:36:54.245Z",
+      "token_hash": "e5e1b0928e3990d46d6a8c568a304db42837e09657ea552642651444324879e3",
+      "sensor_version": "0.9.0",
+      "firmware_version": "2.1.0",
+      "hardware_model": "ESP32-S3",
+      "metadata": {},
+      "upload_count": 0,
+      "total_storage_bytes": 0,
+      "last_seen_at": "2026-12-03T05:36:54.276Z"
+    },
+    {
       "id": "dev-1792569332002",
       "device_id": "ESP32-DEVICE-2002",
       "status": "ACTIVE",
@@ -46,7 +200,7 @@
       "device_id": "SENSOR-TEST-99",
       "status": "ACTIVE",
       "registered_at": "2026-10-17T07:53:39.979Z",
-      "token_hash": "f909a818203e06c009e5c36fa7b3a8752e1eb12ffdc6711e7d988ae8a02839c9",
+      "token_hash": "21fba695183287e89da832b5629797f218dbb2361b3052369231b32502593656",
       "sensor_version": "1.0.0",
       "firmware_version": "2.1.0",
       "hardware_model": "ESP32-S3-DevKit",
@@ -56,7 +210,7 @@
       },
       "upload_count": 0,
       "total_storage_bytes": 0,
-      "last_seen_at": "2026-10-17T07:53:39.979Z"
+      "last_seen_at": "2026-12-07T17:47:33.624Z"
     },
     {
       "id": "dev-001",
@@ -154,6 +308,308 @@
     }
   ],
   "device_registration_requests": [
+    {
+      "id": "req-1797144296150-4vzd",
+      "device_id": "HIST-AUTONO-01",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-13T06:44:56.152Z",
+      "reviewed_at": "2026-12-13T06:44:56.152Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "autoNo": "2",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1797144296147-h0wm",
+      "device_id": "HIST-AUTONO-01",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-13T06:44:56.148Z",
+      "reviewed_at": "2026-12-13T06:44:56.148Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "autoNo": "1",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796835627135-r0a8",
+      "device_id": "STATUS-NO-LVL",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-09T17:00:27.135Z",
+      "reviewed_at": "2026-12-09T17:00:27.135Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796834603050-8yfo",
+      "device_id": "HB-TEST-01",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-09T16:43:23.050Z",
+      "reviewed_at": "2026-12-09T16:43:23.050Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796665895488-j5bs",
+      "device_id": "TEST-AUTO-02",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T17:51:35.488Z",
+      "reviewed_at": "2026-12-07T17:51:35.488Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796665895486-31q2",
+      "device_id": "TEST-AUTO-01",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T17:51:35.486Z",
+      "reviewed_at": "2026-12-07T17:51:35.486Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796665784392-4o9a",
+      "device_id": "TEST-AUTO-01",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T17:49:44.392Z",
+      "reviewed_at": "2026-12-07T17:49:44.392Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796665653624-4mp1",
+      "device_id": "SENSOR-TEST-99",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T17:47:33.624Z",
+      "reviewed_at": "2026-12-07T17:47:33.624Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3-DevKit",
+        "metadata": {
+          "location": "Testing Lab Bench",
+          "registered_via": "web_testing_console"
+        }
+      }
+    },
+    {
+      "id": "req-1796665653105-pdfw",
+      "device_id": "SENSOR-TEST-99",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T17:47:33.105Z",
+      "reviewed_at": "2026-12-07T17:47:33.105Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3-DevKit",
+        "metadata": {
+          "location": "Testing Lab Bench",
+          "registered_via": "web_testing_console"
+        }
+      }
+    },
+    {
+      "id": "req-1796665652240-08pw",
+      "device_id": "SENSOR-TEST-99",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T17:47:32.240Z",
+      "reviewed_at": "2026-12-07T17:47:32.240Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3-DevKit",
+        "metadata": {
+          "location": "Testing Lab Bench",
+          "registered_via": "web_testing_console"
+        }
+      }
+    },
+    {
+      "id": "req-1796665651171-3w70",
+      "device_id": "SENSOR-TEST-99",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T17:47:31.171Z",
+      "reviewed_at": "2026-12-07T17:47:31.171Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3-DevKit",
+        "metadata": {
+          "location": "Testing Lab Bench",
+          "registered_via": "web_testing_console"
+        }
+      }
+    },
+    {
+      "id": "req-1796665625107-geo4",
+      "device_id": "SENSOR-TEST-99",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T17:47:05.107Z",
+      "reviewed_at": "2026-12-07T17:47:05.107Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3-DevKit",
+        "metadata": {
+          "location": "Testing Lab Bench",
+          "registered_via": "web_testing_console"
+        }
+      }
+    },
+    {
+      "id": "req-1796661536282-szwy",
+      "device_id": "SEQ-TEST-03",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T16:38:56.282Z",
+      "reviewed_at": "2026-12-07T16:38:56.282Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796661536275-7ab1",
+      "device_id": "SEQ-TEST-02",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T16:38:56.276Z",
+      "reviewed_at": "2026-12-07T16:38:56.276Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796661536271-qius",
+      "device_id": "SEQ-TEST-01",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T16:38:56.271Z",
+      "reviewed_at": "2026-12-07T16:38:56.271Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796661536264-vvz2",
+      "device_id": "SEQ-TEST-01",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-07T16:38:56.264Z",
+      "reviewed_at": "2026-12-07T16:38:56.264Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796490344663-4vku",
+      "device_id": "STATUS-SENS-01",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-05T17:05:44.664Z",
+      "reviewed_at": "2026-12-05T17:05:44.664Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "1.0.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796276214248-7eti",
+      "device_id": "UNGROUPED-01",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-03T05:36:54.248Z",
+      "reviewed_at": "2026-12-03T05:36:54.248Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "0.9.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "req-1796276214245-akuh",
+      "device_id": "DEACT-TEST-01",
+      "status": "AUTO_APPROVED",
+      "submitted_at": "2026-12-03T05:36:54.245Z",
+      "reviewed_at": "2026-12-03T05:36:54.245Z",
+      "reviewed_by": "system-auto-approver",
+      "requester_metadata": {
+        "ip": "127.0.0.1",
+        "sensorVersion": "0.9.0",
+        "firmwareVersion": "2.1.0",
+        "hardwareModel": "ESP32-S3",
+        "metadata": {}
+      }
+    },
     {
       "id": "req-1792569332002",
       "device_id": "ESP32-DEVICE-2002",
@@ -293,19 +749,22 @@
     {
       "id": "cfg-1792222945794",
       "config_version": "1.2.0",
-      "status": "INACTIVE",
+      "status": "ACTIVE",
       "original_file_name": "sensor_config_v1.2.0.json",
       "storage_key": "configs/2026/10/sensor_config_v1.2.0.json",
       "mime_type": "application/json",
       "file_size_bytes": 2048,
       "checksum": "8bf13654b35783ddf82417889cf57e709dfadb4bb884b11f6445169e9fbf7ed8",
       "uploaded_by_admin_id": "admin-root-0001",
-      "created_at": "2026-10-17T07:42:25.794Z"
+      "created_at": "2026-10-17T07:42:25.794Z",
+      "activated_at": "2026-11-30T18:00:58.426Z",
+      "activated_by_admin_id": "admin-root-0001",
+      "is_stable": false
     },
     {
       "id": "cfg-001",
       "config_version": "1.0.0",
-      "status": "ARCHIVED",
+      "status": "INACTIVE",
       "original_file_name": "sensor_config_v1.0.0.json",
       "storage_key": "configs/2026/09/sensor_config_v1.0.0.json",
       "mime_type": "application/json",
@@ -313,13 +772,14 @@
       "checksum": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "uploaded_by_admin_id": "admin-root-0001",
       "activated_by_admin_id": "admin-root-0001",
-      "activated_at": "2026-10-03T07:20:10.312Z",
-      "created_at": "2026-10-03T07:20:10.312Z"
+      "activated_at": "2026-11-30T17:53:01.734Z",
+      "created_at": "2026-10-03T07:20:10.312Z",
+      "is_stable": true
     },
     {
       "id": "cfg-002",
       "config_version": "1.1.0",
-      "status": "ACTIVE",
+      "status": "INACTIVE",
       "original_file_name": "sensor_config_v1.1.0.json",
       "storage_key": "configs/2026/10/sensor_config_v1.1.0.json",
       "mime_type": "application/json",
@@ -328,71 +788,11 @@
       "uploaded_by_admin_id": "admin-root-0001",
       "activated_by_admin_id": "admin-root-0001",
       "activated_at": "2026-10-14T07:20:10.312Z",
-      "created_at": "2026-10-14T07:20:10.312Z"
+      "created_at": "2026-10-14T07:20:10.312Z",
+      "is_stable": false
     }
   ],
-  "uploaded_file_records": [
-    {
-      "id": "rec-1792476058790",
-      "upload_record_id": "UPL-1792476058790",
-      "registered_device_id": "dev-1792476058771",
-      "device_id": "SENSOR-TEST-3678",
-      "original_file_name": "upload_1792476058790.bin",
-      "storage_key": "uploads\\upload_1792476058790.bin",
-      "mime_type": "application/octet-stream",
-      "file_size_bytes": 61,
-      "checksum": "cb94ce0620a7797c4f225c3dd1f79fb3452fdbdcb3fecdd6e721bc1f2325941a",
-      "uploaded_at": "2026-10-20T06:00:58.790Z"
-    },
-    {
-      "id": "rec-1792222637085",
-      "upload_record_id": "UPL-1792222637084",
-      "registered_device_id": "dev-1792222637067",
-      "device_id": "SENSOR-TEST-3344",
-      "original_file_name": "upload_1792222637084.bin",
-      "storage_key": "uploads\\upload_1792222637084.bin",
-      "mime_type": "application/octet-stream",
-      "file_size_bytes": 61,
-      "checksum": "cb94ce0620a7797c4f225c3dd1f79fb3452fdbdcb3fecdd6e721bc1f2325941a",
-      "uploaded_at": "2026-10-17T07:37:17.085Z"
-    },
-    {
-      "id": "rec-1792221652194",
-      "upload_record_id": "UPL-1792221652194",
-      "registered_device_id": "dev-1792221652176",
-      "device_id": "SENSOR-TEST-7441",
-      "original_file_name": "upload_1792221652194.bin",
-      "storage_key": "uploads\\upload_1792221652194.bin",
-      "mime_type": "application/octet-stream",
-      "file_size_bytes": 61,
-      "checksum": "cb94ce0620a7797c4f225c3dd1f79fb3452fdbdcb3fecdd6e721bc1f2325941a",
-      "uploaded_at": "2026-10-17T07:20:52.194Z"
-    },
-    {
-      "id": "rec-1792221619283",
-      "upload_record_id": "UPL-1792221619283",
-      "registered_device_id": "dev-1792221619256",
-      "device_id": "SENSOR-TEST-6264",
-      "original_file_name": "upload_1792221619283.bin",
-      "storage_key": "uploads\\upload_1792221619283.bin",
-      "mime_type": "application/octet-stream",
-      "file_size_bytes": 61,
-      "checksum": "cb94ce0620a7797c4f225c3dd1f79fb3452fdbdcb3fecdd6e721bc1f2325941a",
-      "uploaded_at": "2026-10-17T07:20:19.283Z"
-    },
-    {
-      "id": "rec-001",
-      "upload_record_id": "UPL-20261017-0001",
-      "registered_device_id": "dev-001",
-      "device_id": "SENSOR-001",
-      "original_file_name": "telemetry_20261017_0900.csv",
-      "storage_key": "uploads/2026/10/17/telemetry_sample.csv",
-      "mime_type": "text/csv",
-      "file_size_bytes": 262144,
-      "checksum": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
-      "uploaded_at": "2026-10-17T04:20:10.312Z"
-    }
-  ],
+  "uploaded_file_records": [],
   "daily_metrics": [
     {
       "device_id": "SENSOR-001",
@@ -441,9 +841,1083 @@
       "result": "UPDATE_AVAILABLE",
       "total_checks": 1,
       "last_date": "2026-10-20T06:00:58.782Z"
+    },
+    {
+      "device_id": "DEACT-TEST-01",
+      "result": "UPDATE_AVAILABLE",
+      "total_checks": 2,
+      "last_date": "2026-12-03T05:36:54.274Z"
+    },
+    {
+      "device_id": "UNGROUPED-01",
+      "result": "UPDATE_AVAILABLE",
+      "total_checks": 1,
+      "last_date": "2026-12-03T05:36:54.278Z"
+    },
+    {
+      "device_id": "HB-TEST-01",
+      "result": "CURRENT",
+      "total_checks": 1,
+      "last_date": "2026-12-09T16:43:23.060Z"
     }
   ],
   "audit_events": [
+    {
+      "id": "aud-1797145584768",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_ENCRYPTION_SWITCH",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_encryption_enabled",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"enabled\":false}",
+      "created_at": "2026-12-13T07:06:24.768Z"
+    },
+    {
+      "id": "aud-1797145583690",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_ENCRYPTION_SWITCH",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_encryption_enabled",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"enabled\":true}",
+      "created_at": "2026-12-13T07:06:23.690Z"
+    },
+    {
+      "id": "aud-1797145581664",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_ENCRYPTION_SWITCH",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_encryption_enabled",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"enabled\":false}",
+      "created_at": "2026-12-13T07:06:21.664Z"
+    },
+    {
+      "id": "aud-1797145579040",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_ENCRYPTION_SWITCH",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_encryption_enabled",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"enabled\":true}",
+      "created_at": "2026-12-13T07:06:19.040Z"
+    },
+    {
+      "id": "aud-1797145577834",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_ENCRYPTION_SWITCH",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_encryption_enabled",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"enabled\":false}",
+      "created_at": "2026-12-13T07:06:17.834Z"
+    },
+    {
+      "id": "aud-1797145575920",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_ENCRYPTION_SWITCH",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_encryption_enabled",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"enabled\":true}",
+      "created_at": "2026-12-13T07:06:15.920Z"
+    },
+    {
+      "id": "aud-1797145574672",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_ENCRYPTION_SWITCH",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_encryption_enabled",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"enabled\":false}",
+      "created_at": "2026-12-13T07:06:14.672Z"
+    },
+    {
+      "id": "aud-1797145572625",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_ENCRYPTION_SWITCH",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_encryption_enabled",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"enabled\":true}",
+      "created_at": "2026-12-13T07:06:12.625Z"
+    },
+    {
+      "id": "aud-1797145562393",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-13T07:06:02.393Z"
+    },
+    {
+      "id": "aud-1797145461311",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_ENCRYPTION_SWITCH",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_encryption_enabled",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"enabled\":false}",
+      "created_at": "2026-12-13T07:04:21.311Z"
+    },
+    {
+      "id": "aud-1797145461308",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_ENCRYPTION_SWITCH",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_encryption_enabled",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"enabled\":true}",
+      "created_at": "2026-12-13T07:04:21.308Z"
+    },
+    {
+      "id": "aud-1797145461261",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-13T07:04:21.261Z"
+    },
+    {
+      "id": "aud-1797144433619",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-13T06:47:13.619Z"
+    },
+    {
+      "id": "aud-1797144296152",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "HIST-AUTONO-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"HIST-AUTONO-01\",\"AutoNo\":\"2\"}",
+      "created_at": "2026-12-13T06:44:56.152Z"
+    },
+    {
+      "id": "aud-1797144296148",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "HIST-AUTONO-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"HIST-AUTONO-01\",\"AutoNo\":\"1\"}",
+      "created_at": "2026-12-13T06:44:56.148Z"
+    },
+    {
+      "id": "aud-1797144296144",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SEQUENTIAL_SETTINGS",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_seq",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"action\":\"reset\",\"enabled\":true,\"nextNumber\":1,\"formattedNext\":\"1\"}",
+      "created_at": "2026-12-13T06:44:56.144Z"
+    },
+    {
+      "id": "aud-1797144296129",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-13T06:44:56.129Z"
+    },
+    {
+      "id": "aud-1796835627136",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "STATUS-NO-LVL",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"STATUS-NO-LVL\",\"AutoNo\":\"2\"}",
+      "created_at": "2026-12-09T17:00:27.136Z"
+    },
+    {
+      "id": "aud-1796834881654",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-09T16:48:01.655Z"
+    },
+    {
+      "id": "aud-1796834603079",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_STATUS",
+      "entity_type": "DEVICE",
+      "entity_id": "HB-TEST-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"newStatus\":\"DEACTIVE\"}",
+      "created_at": "2026-12-09T16:43:23.079Z"
+    },
+    {
+      "id": "aud-1796834603050",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "HB-TEST-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"HB-TEST-01\",\"AutoNo\":\"1\"}",
+      "created_at": "2026-12-09T16:43:23.050Z"
+    },
+    {
+      "id": "aud-1796834603041",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-09T16:43:23.041Z"
+    },
+    {
+      "id": "aud-1796665895491",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SEQUENTIAL_SETTINGS",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_seq",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"action\":\"reset\",\"enabled\":true,\"nextNumber\":1,\"formattedNext\":\"1\"}",
+      "created_at": "2026-12-07T17:51:35.491Z"
+    },
+    {
+      "id": "aud-1796665895489",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "TEST-AUTO-02",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"TEST-AUTO-02\",\"AutoNo\":\"2\"}",
+      "created_at": "2026-12-07T17:51:35.489Z"
+    },
+    {
+      "id": "aud-1796665895486",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "TEST-AUTO-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"TEST-AUTO-01\",\"AutoNo\":\"1\"}",
+      "created_at": "2026-12-07T17:51:35.486Z"
+    },
+    {
+      "id": "aud-1796665895483",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SEQUENTIAL_SETTINGS",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_seq",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"action\":\"reset\",\"enabled\":true,\"nextNumber\":1,\"formattedNext\":\"1\"}",
+      "created_at": "2026-12-07T17:51:35.483Z"
+    },
+    {
+      "id": "aud-1796665895474",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-07T17:51:35.474Z"
+    },
+    {
+      "id": "aud-1796665784396",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SEQUENTIAL_SETTINGS",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_seq",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"action\":\"reset\",\"enabled\":true,\"nextNumber\":1,\"formattedNext\":\"00001\"}",
+      "created_at": "2026-12-07T17:49:44.396Z"
+    },
+    {
+      "id": "aud-1796665784393",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "TEST-AUTO-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"TEST-AUTO-01\",\"AutoNo\":\"00001\"}",
+      "created_at": "2026-12-07T17:49:44.393Z"
+    },
+    {
+      "id": "aud-1796665784390",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SEQUENTIAL_SETTINGS",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_seq",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"action\":\"reset\",\"enabled\":true,\"nextNumber\":1,\"formattedNext\":\"00001\"}",
+      "created_at": "2026-12-07T17:49:44.390Z"
+    },
+    {
+      "id": "aud-1796665784381",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-07T17:49:44.381Z"
+    },
+    {
+      "id": "aud-1796665653625",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "SENSOR-TEST-99",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"SENSOR-TEST-99\",\"sequentialNumber\":\"00005\"}",
+      "created_at": "2026-12-07T17:47:33.625Z"
+    },
+    {
+      "id": "aud-1796665653105",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "SENSOR-TEST-99",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"SENSOR-TEST-99\",\"sequentialNumber\":\"00004\"}",
+      "created_at": "2026-12-07T17:47:33.105Z"
+    },
+    {
+      "id": "aud-1796665652241",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "SENSOR-TEST-99",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"SENSOR-TEST-99\",\"sequentialNumber\":\"00003\"}",
+      "created_at": "2026-12-07T17:47:32.241Z"
+    },
+    {
+      "id": "aud-1796665651172",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "SENSOR-TEST-99",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"SENSOR-TEST-99\",\"sequentialNumber\":\"00002\"}",
+      "created_at": "2026-12-07T17:47:31.172Z"
+    },
+    {
+      "id": "aud-1796665636025",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-07T17:47:16.025Z"
+    },
+    {
+      "id": "aud-1796665625108",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "SENSOR-TEST-99",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"SENSOR-TEST-99\",\"sequentialNumber\":\"00001\"}",
+      "created_at": "2026-12-07T17:47:05.108Z"
+    },
+    {
+      "id": "aud-1796665583770",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SEQUENTIAL_SETTINGS",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_seq",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"action\":\"start\",\"enabled\":true,\"nextNumber\":1,\"formattedNext\":\"00001\"}",
+      "created_at": "2026-12-07T17:46:23.770Z"
+    },
+    {
+      "id": "aud-1796665573910",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-07T17:46:13.910Z"
+    },
+    {
+      "id": "aud-1796661536292",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SEQUENTIAL_SETTINGS",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_seq",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"action\":\"reset\",\"enabled\":true,\"nextNumber\":1,\"formattedNext\":\"00001\"}",
+      "created_at": "2026-12-07T16:38:56.292Z"
+    },
+    {
+      "id": "aud-1796661536283",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "SEQ-TEST-03",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"SEQ-TEST-03\",\"sequentialNumber\":\"00001\"}",
+      "created_at": "2026-12-07T16:38:56.283Z"
+    },
+    {
+      "id": "aud-1796661536279",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SEQUENTIAL_SETTINGS",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_seq",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"action\":\"reset\",\"enabled\":true,\"nextNumber\":1,\"formattedNext\":\"00001\"}",
+      "created_at": "2026-12-07T16:38:56.279Z"
+    },
+    {
+      "id": "aud-1796661536276",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "SEQ-TEST-02",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"SEQ-TEST-02\",\"sequentialNumber\":\"00002\"}",
+      "created_at": "2026-12-07T16:38:56.276Z"
+    },
+    {
+      "id": "aud-1796661536272",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "SEQ-TEST-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"SEQ-TEST-01\",\"sequentialNumber\":\"00001\"}",
+      "created_at": "2026-12-07T16:38:56.272Z"
+    },
+    {
+      "id": "aud-1796661536268",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SEQUENTIAL_SETTINGS",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_seq",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"action\":\"reset\",\"enabled\":true,\"nextNumber\":1,\"formattedNext\":\"00001\"}",
+      "created_at": "2026-12-07T16:38:56.268Z"
+    },
+    {
+      "id": "aud-1796661536264",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "SEQ-TEST-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"SEQ-TEST-01\",\"sequentialNumber\":null}",
+      "created_at": "2026-12-07T16:38:56.264Z"
+    },
+    {
+      "id": "aud-1796661536258",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SEQUENTIAL_SETTINGS",
+      "entity_type": "PLATFORM_SETTINGS",
+      "entity_id": "sensor_seq",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"action\":\"stop\",\"enabled\":false,\"nextNumber\":1,\"formattedNext\":\"00001\"}",
+      "created_at": "2026-12-07T16:38:56.258Z"
+    },
+    {
+      "id": "aud-1796661536244",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-07T16:38:56.244Z"
+    },
+    {
+      "id": "aud-1796491122926",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_STATUS",
+      "entity_type": "DEVICE",
+      "entity_id": "STATUS-SENS-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"newStatus\":\"ACTIVE\"}",
+      "created_at": "2026-12-05T17:18:42.927Z"
+    },
+    {
+      "id": "aud-1796491105239",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-05T17:18:25.239Z"
+    },
+    {
+      "id": "aud-1796490960594",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-05T17:16:00.594Z"
+    },
+    {
+      "id": "aud-1796490833400",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-05T17:13:53.400Z"
+    },
+    {
+      "id": "aud-1796490811104",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-05T17:13:31.104Z"
+    },
+    {
+      "id": "aud-1796490344682",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_STATUS",
+      "entity_type": "DEVICE",
+      "entity_id": "STATUS-SENS-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"newStatus\":\"DEACTIVE\"}",
+      "created_at": "2026-12-05T17:05:44.683Z"
+    },
+    {
+      "id": "aud-1796490344664",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "STATUS-SENS-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"STATUS-SENS-01\"}",
+      "created_at": "2026-12-05T17:05:44.664Z"
+    },
+    {
+      "id": "aud-1796490344640",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-05T17:05:44.642Z"
+    },
+    {
+      "id": "aud-1796277402705",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-03T05:56:42.705Z"
+    },
+    {
+      "id": "aud-1796277379754",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-03T05:56:19.754Z"
+    },
+    {
+      "id": "aud-1796277078155",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "DELETE_FILE",
+      "entity_type": "FILE",
+      "entity_id": "UPL-1792221619283",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"filename\":\"upload_1792221619283.bin\"}",
+      "created_at": "2026-12-03T05:51:18.155Z"
+    },
+    {
+      "id": "aud-1796277075776",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "DELETE_FILE",
+      "entity_type": "FILE",
+      "entity_id": "UPL-1792221652194",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"filename\":\"upload_1792221652194.bin\"}",
+      "created_at": "2026-12-03T05:51:15.776Z"
+    },
+    {
+      "id": "aud-1796277073685",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "DELETE_FILE",
+      "entity_type": "FILE",
+      "entity_id": "UPL-1792222637084",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"filename\":\"upload_1792222637084.bin\"}",
+      "created_at": "2026-12-03T05:51:13.685Z"
+    },
+    {
+      "id": "aud-1796277071584",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "DELETE_FILE",
+      "entity_type": "FILE",
+      "entity_id": "UPL-1792476058790",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"filename\":\"upload_1792476058790.bin\"}",
+      "created_at": "2026-12-03T05:51:11.584Z"
+    },
+    {
+      "id": "aud-1796277069467",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "DELETE_FILE",
+      "entity_type": "FILE",
+      "entity_id": "UPL-20261017-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"filename\":\"telemetry_20261017_0900.csv\"}",
+      "created_at": "2026-12-03T05:51:09.467Z"
+    },
+    {
+      "id": "aud-1796277006489",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276974178",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Group-1\"}",
+      "created_at": "2026-12-03T05:50:06.489Z"
+    },
+    {
+      "id": "aud-1796276996955",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "CREATE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276996955",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Group-2\",\"sensor_count\":3}",
+      "created_at": "2026-12-03T05:49:56.955Z"
+    },
+    {
+      "id": "aud-1796276974178",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "CREATE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276974178",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Group-1\",\"sensor_count\":3}",
+      "created_at": "2026-12-03T05:49:34.178Z"
+    },
+    {
+      "id": "aud-1796276964232",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "DELETE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276618961",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Group-2\"}",
+      "created_at": "2026-12-03T05:49:24.232Z"
+    },
+    {
+      "id": "aud-1796276961880",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "DELETE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276557135",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Group-1\"}",
+      "created_at": "2026-12-03T05:49:21.880Z"
+    },
+    {
+      "id": "aud-1796276953826",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-03T05:49:13.826Z"
+    },
+    {
+      "id": "aud-1796276618961",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "CREATE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276618961",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Group-2\",\"sensor_count\":4}",
+      "created_at": "2026-12-03T05:43:38.961Z"
+    },
+    {
+      "id": "aud-1796276580234",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276557135",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Group-1\"}",
+      "created_at": "2026-12-03T05:43:00.234Z"
+    },
+    {
+      "id": "aud-1796276575842",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276557135",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Group-1\"}",
+      "created_at": "2026-12-03T05:42:55.843Z"
+    },
+    {
+      "id": "aud-1796276565526",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276557135",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Group-1\"}",
+      "created_at": "2026-12-03T05:42:45.526Z"
+    },
+    {
+      "id": "aud-1796276557135",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "CREATE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276557135",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Group-1\",\"sensor_count\":3}",
+      "created_at": "2026-12-03T05:42:37.135Z"
+    },
+    {
+      "id": "aud-1796276525706",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-03T05:42:05.706Z"
+    },
+    {
+      "id": "aud-1796276214282",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "DELETE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276214267",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Test Group Alpha Renamed\"}",
+      "created_at": "2026-12-03T05:36:54.282Z"
+    },
+    {
+      "id": "aud-1796276214281",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "REMOVE_SENSOR_FROM_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276214267",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_pk\":\"dev-1796276214245-bq3g\"}",
+      "created_at": "2026-12-03T05:36:54.281Z"
+    },
+    {
+      "id": "aud-1796276214279",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "UPDATE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276214267",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Test Group Alpha Renamed\"}",
+      "created_at": "2026-12-03T05:36:54.279Z"
+    },
+    {
+      "id": "aud-1796276214267",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "CREATE_SENSOR_GROUP",
+      "entity_type": "SENSOR_GROUP",
+      "entity_id": "grp-1796276214267",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"name\":\"Test Group Alpha\",\"sensor_count\":1}",
+      "created_at": "2026-12-03T05:36:54.267Z"
+    },
+    {
+      "id": "aud-1796276214263",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_STATUS",
+      "entity_type": "DEVICE",
+      "entity_id": "DEACT-TEST-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"newStatus\":\"ACTIVE\"}",
+      "created_at": "2026-12-03T05:36:54.263Z"
+    },
+    {
+      "id": "aud-1796276214253",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "TOGGLE_STATUS",
+      "entity_type": "DEVICE",
+      "entity_id": "DEACT-TEST-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"newStatus\":\"DEACTIVE\"}",
+      "created_at": "2026-12-03T05:36:54.253Z"
+    },
+    {
+      "id": "aud-1796276214248",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "UNGROUPED-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"UNGROUPED-01\"}",
+      "created_at": "2026-12-03T05:36:54.248Z"
+    },
+    {
+      "id": "aud-1796276214245",
+      "admin_id": "system",
+      "username": "auto-approver",
+      "action": "AUTO_APPROVE_DEVICE",
+      "entity_type": "DEVICE",
+      "entity_id": "DEACT-TEST-01",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"device_id\":\"DEACT-TEST-01\"}",
+      "created_at": "2026-12-03T05:36:54.245Z"
+    },
+    {
+      "id": "aud-1796276214231",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-03T05:36:54.232Z"
+    },
+    {
+      "id": "aud-1796110418874",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-12-01T07:33:38.875Z"
+    },
+    {
+      "id": "aud-1796062018141",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-11-30T18:06:58.141Z"
+    },
+    {
+      "id": "aud-1796061913210",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-11-30T18:05:13.210Z"
+    },
+    {
+      "id": "aud-1796061658426",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "ACTIVATE_BETA_CONFIG",
+      "entity_type": "GLOBAL_CONFIG",
+      "entity_id": "cfg-1792222945794",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"version\":\"1.2.0\"}",
+      "created_at": "2026-11-30T18:00:58.426Z"
+    },
+    {
+      "id": "aud-1796061648469",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "PROMOTE_STABLE_CONFIG",
+      "entity_type": "GLOBAL_CONFIG",
+      "entity_id": "cfg-001",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"version\":\"1.0.0\"}",
+      "created_at": "2026-11-30T18:00:48.469Z"
+    },
+    {
+      "id": "aud-1796061396731",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-11-30T17:56:36.731Z"
+    },
+    {
+      "id": "aud-1796061181734",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "ACTIVATE_BETA_CONFIG",
+      "entity_type": "GLOBAL_CONFIG",
+      "entity_id": "cfg-001",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"version\":\"1.0.0\"}",
+      "created_at": "2026-11-30T17:53:01.734Z"
+    },
+    {
+      "id": "aud-1796061165254",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "ACTIVATE_BETA_CONFIG",
+      "entity_type": "GLOBAL_CONFIG",
+      "entity_id": "cfg-1792222945794",
+      "ip_address": "127.0.0.1",
+      "metadata": "{\"version\":\"1.2.0\"}",
+      "created_at": "2026-11-30T17:52:45.254Z"
+    },
+    {
+      "id": "aud-1796061095861",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-11-30T17:51:35.861Z"
+    },
+    {
+      "id": "aud-1796060942908",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-11-30T17:49:02.908Z"
+    },
+    {
+      "id": "aud-1796060910810",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-11-30T17:48:30.810Z"
+    },
+    {
+      "id": "aud-1796060900907",
+      "admin_id": "admin-root-0001",
+      "username": "admin",
+      "action": "LOGIN",
+      "entity_type": "ADMIN_ACCOUNT",
+      "entity_id": "admin-root-0001",
+      "ip_address": "127.0.0.1",
+      "metadata": "null",
+      "created_at": "2026-11-30T17:48:20.907Z"
+    },
     {
       "id": "aud-1792569367531",
       "admin_id": "admin-root-0001",
@@ -992,5 +2466,90 @@
       "role": "USER",
       "is_active": 1
     }
-  ]
+  ],
+  "sensor_groups": [
+    {
+      "id": "grp-1796276996955",
+      "name": "Group-2",
+      "description": "",
+      "beta_config_id": "cfg-1792222945794",
+      "stable_config_id": "cfg-001",
+      "sensor_ids": [
+        "dev-1792476058771",
+        "dev-1792223619979",
+        "dev-001"
+      ],
+      "created_at": "2026-12-03T05:49:56.955Z",
+      "updated_at": "2026-12-03T05:49:56.955Z"
+    },
+    {
+      "id": "grp-1796276974178",
+      "name": "Group-1",
+      "description": "",
+      "beta_config_id": "cfg-002",
+      "stable_config_id": "cfg-001",
+      "sensor_ids": [
+        "dev-1796276214248-h0kr",
+        "dev-1796276214245-bq3g",
+        "dev-1792569332002"
+      ],
+      "created_at": "2026-12-03T05:49:34.178Z",
+      "updated_at": "2026-12-03T05:50:06.489Z"
+    }
+  ],
+  "sensor_status_messages": [
+    {
+      "id": "sts-1796835627147-923",
+      "registered_device_id": "dev-1796835627135-vujj",
+      "device_id": "STATUS-NO-LVL",
+      "message": "Healthy",
+      "ip_address": "127.0.0.1",
+      "metadata": null,
+      "reported_at": "2026-12-09T17:00:27.147Z"
+    },
+    {
+      "id": "sts-1796834603066-696",
+      "registered_device_id": "dev-1796834603050-qi2n",
+      "device_id": "HB-TEST-01",
+      "message": "Running fine",
+      "level": "INFO",
+      "ip_address": "127.0.0.1",
+      "metadata": null,
+      "reported_at": "2026-12-09T16:43:23.066Z"
+    },
+    {
+      "id": "sts-1796490344674-518",
+      "registered_device_id": "dev-1796490344664-nz3t",
+      "device_id": "STATUS-SENS-01",
+      "message": "Temperature spike detected: 42C",
+      "level": "WARNING",
+      "ip_address": "127.0.0.1",
+      "metadata": null,
+      "reported_at": "2026-12-05T17:05:44.674Z"
+    },
+    {
+      "id": "sts-1796490344671-116",
+      "registered_device_id": "dev-1796490344664-nz3t",
+      "device_id": "STATUS-SENS-01",
+      "message": "Booting up telemetry module",
+      "level": "INFO",
+      "ip_address": "127.0.0.1",
+      "metadata": null,
+      "reported_at": "2026-12-05T17:05:44.671Z"
+    }
+  ],
+  "sequential_settings": {
+    "enabled": true,
+    "nextNumber": 3
+  },
+  "heartbeat_events": [
+    {
+      "id": "hb-1796834603053-630",
+      "registered_device_id": "dev-1796834603050-qi2n",
+      "device_id": "HB-TEST-01",
+      "ip_address": "127.0.0.1",
+      "received_at": "2026-12-09T16:43:23.053Z"
+    }
+  ],
+  "encryption_enabled": false
 }

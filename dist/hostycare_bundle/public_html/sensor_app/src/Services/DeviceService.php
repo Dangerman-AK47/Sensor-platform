@@ -314,11 +314,13 @@ class DeviceService
         try {
             $requestId = bin2hex(random_bytes(16));
             $tokenData = AuthService::generateSensorToken();
+            $seqNum = SettingsService::consumeNextSequentialNumber();
             $meta = [
                 'ip' => $ip,
                 'sensorVersion' => $payload['sensorVersion'] ?? '1.0.0',
                 'firmwareVersion' => $payload['firmwareVersion'] ?? '2.1.0',
                 'hardwareModel' => $payload['hardwareModel'] ?? 'ESP32-S3',
+                'autoNo' => $seqNum,
                 'metadata' => $payload['metadata'] ?? null
             ];
 
@@ -381,8 +383,6 @@ class DeviceService
             }
 
             $db->commit();
-
-            $seqNum = SettingsService::consumeNextSequentialNumber();
 
             AuditService::log('system', 'AUTO_APPROVE_DEVICE', 'DEVICE', $deviceId, [
                 'device_id' => $deviceId,
