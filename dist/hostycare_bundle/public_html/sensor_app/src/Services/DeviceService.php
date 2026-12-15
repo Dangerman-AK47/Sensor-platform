@@ -164,6 +164,8 @@ class DeviceService
             throw new RuntimeException("Invalid status: {$newStatus}");
         }
 
+        SettingsService::ensurePlatformSettingsTable();
+
         $db = Database::getConnection();
         $db->beginTransaction();
 
@@ -202,10 +204,14 @@ class DeviceService
                 'reason' => $reason
             ]);
 
-            $db->commit();
+            if ($db->inTransaction()) {
+                $db->commit();
+            }
             return true;
-        } catch (\Exception $e) {
-            $db->rollBack();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             throw $e;
         }
     }
@@ -309,6 +315,8 @@ class DeviceService
             throw new RuntimeException('Invalid deviceId format.');
         }
 
+        SettingsService::ensurePlatformSettingsTable();
+
         $db = Database::getConnection();
         $db->beginTransaction();
         try {
@@ -382,7 +390,9 @@ class DeviceService
                 ]);
             }
 
-            $db->commit();
+            if ($db->inTransaction()) {
+                $db->commit();
+            }
 
             AuditService::log('system', 'AUTO_APPROVE_DEVICE', 'DEVICE', $deviceId, [
                 'device_id' => $deviceId,
@@ -402,14 +412,18 @@ class DeviceService
                 $responsePayload['AutoNo'] = $seqNum;
             }
             return $responsePayload;
-        } catch (\Exception $e) {
-            $db->rollBack();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             throw $e;
         }
     }
 
     public static function approveRequest(string $requestId, string $adminId): array
     {
+        SettingsService::ensurePlatformSettingsTable();
+
         $db = Database::getConnection();
         $db->beginTransaction();
 
@@ -460,7 +474,9 @@ class DeviceService
             ');
             $updReq->execute(['admin_id' => $adminId, 'id' => $requestId]);
 
-            $db->commit();
+            if ($db->inTransaction()) {
+                $db->commit();
+            }
 
             AuditService::log($adminId, 'APPROVE_DEVICE', 'DEVICE_REQUEST', $requestId, [
                 'device_id' => $deviceId
@@ -471,8 +487,10 @@ class DeviceService
                 'rawToken' => $tokenData['rawToken'],
                 'status' => 'APPROVED'
             ];
-        } catch (\Exception $e) {
-            $db->rollBack();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             throw $e;
         }
     }
@@ -723,7 +741,9 @@ class DeviceService
             $delDev = $db->prepare('DELETE FROM fv_registered_devices WHERE id = :pk');
             $delDev->execute(['pk' => $devPk]);
 
-            $db->commit();
+            if ($db->inTransaction()) {
+                $db->commit();
+            }
 
             AuditService::log($adminId, 'DELETE_DEVICE', 'DEVICE', $deviceId, [
                 'device_id' => $deviceId,
@@ -731,8 +751,10 @@ class DeviceService
             ]);
 
             return true;
-        } catch (\Exception $e) {
-            $db->rollBack();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             throw $e;
         }
     }
